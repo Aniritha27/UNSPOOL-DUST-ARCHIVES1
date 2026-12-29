@@ -691,6 +691,12 @@ body::after {
   cursor: pointer;
 }
 
+.setting-range {
+  width: 140px;
+  accent-color: var(--brass-bright);
+  cursor: pointer;
+}
+
 .setting-row-danger {
   padding-top: var(--space-sm);
   border-top: 1px solid var(--border-subtle);

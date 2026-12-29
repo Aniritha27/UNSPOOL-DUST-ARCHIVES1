@@ -99,8 +99,10 @@ export class PuzzleEngine {
 
     this.tiles[index] = (this.tiles[index] + 1) % this.symbols.length;
     this.moves += 1;
+    const isAligned = this.tiles[index] === this.targetState;
     this.render();
     this._emitMove();
+    this.callbacks.onTileRotate?.(index, isAligned);
 
     if (this.isSolved()) {
       this.isActive = false;

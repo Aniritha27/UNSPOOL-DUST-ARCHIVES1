@@ -84,6 +84,9 @@
         <button id="btn-atmosphere" class="btn btn-ghost" type="button" aria-pressed="true">
           Dust: On
         </button>
+        <button id="btn-mute" class="btn btn-ghost" type="button" aria-pressed="false">
+          Audio: On
+        </button>
       </div>
       <div class="footer-meta">
         <span>Use mouse or keyboard to interact</span>
@@ -104,8 +107,12 @@
           <input id="setting-dust" type="checkbox" checked />
         </label>
         <label class="setting-row">
-          <span>Sound Effects</span>
+          <span>Sound &amp; Ambience</span>
           <input id="setting-audio" type="checkbox" checked />
+        </label>
+        <label class="setting-row">
+          <span>Master Volume</span>
+          <input id="setting-volume" class="setting-range" type="range" min="0" max="100" value="60" />
         </label>
         <div class="setting-row setting-row-danger">
           <span>Saved Progress</span>

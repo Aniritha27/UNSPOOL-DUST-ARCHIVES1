@@ -1,4 +1,5 @@
 import { AtmosphereEngine } from "./atmosphere.js";
+import { AudioEngine } from "./audio.js";
 import { PuzzleEngine } from "./puzzle.js";
 
 const SAVE_KEY = "unspool_save_v1";
@@ -6,7 +7,8 @@ const SETTINGS_KEY = "unspool_settings_v1";
 
 /**
  * GameApp
- * Coordinates the main menu, modals, atmosphere canvas, and puzzle module.
+ * Coordinates the main menu, modals, atmosphere canvas, audio engine,
+ * and puzzle module.
  */
 class GameApp {
   constructor() {
@@ -30,6 +32,7 @@ class GameApp {
       btnReturnMenu: document.getElementById("btn-return-menu"),
       btnReset: document.getElementById("btn-reset"),
       btnAtmosphere: document.getElementById("btn-atmosphere"),
+      btnMute: document.getElementById("btn-mute"),
 
       // Modals
       modalSettings: document.getElementById("modal-settings"),
@@ -37,6 +40,7 @@ class GameApp {
       modalCredits: document.getElementById("modal-credits"),
       settingDust: document.getElementById("setting-dust"),
       settingAudio: document.getElementById("setting-audio"),
+      settingVolume: document.getElementById("setting-volume"),
       btnClearSave: document.getElementById("btn-clear-save"),
       settingsFeedback: document.getElementById("settings-feedback"),
     };
@@ -47,9 +51,20 @@ class GameApp {
       particleCount: 70,
     });
 
+    this.audio = new AudioEngine({
+      enabled: this.settings.audio,
+      volume: this.settings.volume,
+    });
+
     this.puzzle = new PuzzleEngine(this.elements.board, {
       onMove: (moves) => this.handleMove(moves),
       onStatusChange: (status, message) => this.updateStatus(status, message),
+      onTileRotate: (_index, isAligned) => {
+        this.audio.playRotate();
+        if (isAligned) {
+          this.audio.playAlign();
+        }
+      },
       onSolve: (moves) => this.handleSolve(moves),
     });
   }
@@ -66,11 +81,21 @@ class GameApp {
   }
 
   /**
-   * Attach menu, modal, and in-game event listeners.
+   * Attach menu, modal, audio, and in-game event listeners.
    */
   _bindEvents() {
+    // Unlock Web Audio on first user interaction anywhere in the app
+    const unlockOnce = () => {
+      this.audio.unlock();
+      window.removeEventListener("pointerdown", unlockOnce);
+      window.removeEventListener("keydown", unlockOnce);
+    };
+    window.addEventListener("pointerdown", unlockOnce, { once: true });
+    window.addEventListener("keydown", unlockOnce, { once: true });
+
     // Main Menu buttons
     this.elements.btnMenuStart?.addEventListener("click", () => {
+      this.audio.playClick();
       this._showGame();
       this.puzzle.start();
       this._saveProgress();
@@ -79,11 +104,13 @@ class GameApp {
     this.elements.btnMenuContinue?.addEventListener("click", () => {
       const saved = this._loadProgress();
       if (!saved) return;
+      this.audio.playClick();
       this._showGame();
       this.puzzle.loadState(saved);
     });
 
     this.elements.btnMenuSettings?.addEventListener("click", () => {
+      this.audio.playClick();
       if (this.elements.settingsFeedback) {
         this.elements.settingsFeedback.textContent = "";
       }
@@ -91,29 +118,42 @@ class GameApp {
     });
 
     this.elements.btnMenuHowTo?.addEventListener("click", () => {
+      this.audio.playClick();
       this._openModal(this.elements.modalHowTo);
     });
 
     this.elements.btnMenuCredits?.addEventListener("click", () => {
+      this.audio.playClick();
       this._openModal(this.elements.modalCredits);
     });
 
     // In-game controls
     this.elements.btnReturnMenu?.addEventListener("click", () => {
+      this.audio.playClick();
       this._saveProgress();
       this._showMenu();
     });
 
     this.elements.btnReset?.addEventListener("click", () => {
+      this.audio.playClick();
       this.puzzle.reset();
       this._saveProgress();
     });
 
     this.elements.btnAtmosphere?.addEventListener("click", () => {
+      this.audio.playClick();
       const isOn = this.atmosphere.toggle();
       this.settings.dust = isOn;
       this._saveSettings();
       this._syncAtmosphereUI(isOn);
+    });
+
+    this.elements.btnMute?.addEventListener("click", () => {
+      const isOn = this.audio.toggleMute();
+      this.settings.audio = isOn;
+      this._saveSettings();
+      this._syncAudioUI(isOn);
+      if (isOn) this.audio.playClick();
     });
 
     // Settings modal controls
@@ -127,14 +167,27 @@ class GameApp {
         this.atmosphere.stop();
       }
       this._syncAtmosphereUI(isOn);
+      this.audio.playClick();
     });
 
     this.elements.settingAudio?.addEventListener("change", (event) => {
-      this.settings.audio = Boolean(event.target.checked);
+      const isOn = Boolean(event.target.checked);
+      this.settings.audio = isOn;
+      this.audio.setEnabled(isOn);
+      this._saveSettings();
+      this._syncAudioUI(isOn);
+      if (isOn) this.audio.playClick();
+    });
+
+    this.elements.settingVolume?.addEventListener("input", (event) => {
+      const volume = Number(event.target.value) / 100;
+      this.settings.volume = volume;
+      this.audio.setVolume(volume);
       this._saveSettings();
     });
 
     this.elements.btnClearSave?.addEventListener("click", () => {
+      this.audio.playClick();
       this._clearProgress();
       if (this.elements.settingsFeedback) {
         this.elements.settingsFeedback.textContent = "Saved archive progress cleared.";
@@ -143,7 +196,10 @@ class GameApp {
 
     // Close modals via close buttons or backdrop click
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-      btn.addEventListener("click", () => this._closeAllModals());
+      btn.addEventListener("click", () => {
+        this.audio.playClick();
+        this._closeAllModals();
+      });
     });
 
     [
@@ -211,6 +267,7 @@ class GameApp {
   }
 
   handleSolve(moves) {
+    this.audio.playVictory();
     this._saveProgress();
     if (this.elements.message) {
       this.elements.message.textContent = `Archive unspooled cleanly in ${moves} moves. Press Reset to play again.`;
@@ -223,10 +280,11 @@ class GameApp {
     } else {
       this.atmosphere.stop();
     }
-    if (this.elements.settingAudio) {
-      this.elements.settingAudio.checked = this.settings.audio;
-    }
     this._syncAtmosphereUI(this.settings.dust);
+    this._syncAudioUI(this.settings.audio);
+    if (this.elements.settingVolume) {
+      this.elements.settingVolume.value = String(Math.round(this.settings.volume * 100));
+    }
   }
 
   _syncAtmosphereUI(isOn) {
@@ -236,6 +294,16 @@ class GameApp {
     if (this.elements.btnAtmosphere) {
       this.elements.btnAtmosphere.setAttribute("aria-pressed", String(isOn));
       this.elements.btnAtmosphere.textContent = isOn ? "Dust: On" : "Dust: Off";
+    }
+  }
+
+  _syncAudioUI(isOn) {
+    if (this.elements.settingAudio) {
+      this.elements.settingAudio.checked = isOn;
+    }
+    if (this.elements.btnMute) {
+      this.elements.btnMute.setAttribute("aria-pressed", String(!isOn));
+      this.elements.btnMute.textContent = isOn ? "Audio: On" : "Audio: Muted";
     }
   }
 
@@ -281,7 +349,7 @@ class GameApp {
   }
 
   _loadSettings() {
-    const defaults = { dust: true, audio: true };
+    const defaults = { dust: true, audio: true, volume: 0.6 };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
       return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
