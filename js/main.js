@@ -107,6 +107,10 @@ class GameApp {
       settingDust: document.getElementById("setting-dust"),
       settingAudio: document.getElementById("setting-audio"),
       settingVolume: document.getElementById("setting-volume"),
+      settingAmbientVolume: document.getElementById("setting-ambient-volume"),
+      settingReduceMotion: document.getElementById("setting-reduce-motion"),
+      settingHighContrast: document.getElementById("setting-high-contrast"),
+      settingTheme: document.getElementById("setting-theme"),
       btnClearSave: document.getElementById("btn-clear-save"),
       settingsFeedback: document.getElementById("settings-feedback"),
     };
@@ -126,6 +130,7 @@ class GameApp {
     this.audio = new AudioEngine({
       enabled: this.settings.audio,
       volume: this.settings.volume,
+      ambientVolume: this.settings.ambientVolume,
     });
 
     this.puzzle = new PuzzleEngine(this.elements.board, {
@@ -333,6 +338,39 @@ class GameApp {
       const volume = Number(event.target.value) / 100;
       this.settings.volume = volume;
       this.audio.setVolume(volume);
+      this._saveSettings();
+    });
+
+    this.elements.settingAmbientVolume?.addEventListener("input", (event) => {
+      const ambientVolume = Number(event.target.value) / 100;
+      this.settings.ambientVolume = ambientVolume;
+      this.audio.setAmbientVolume(ambientVolume);
+      this._saveSettings();
+    });
+
+    this.elements.settingReduceMotion?.addEventListener("change", (event) => {
+      const reduceMotion = Boolean(event.target.checked);
+      this.settings.reduceMotion = reduceMotion;
+      document.body.dataset.motion = reduceMotion ? "reduced" : "full";
+      if (reduceMotion) {
+        this.atmosphere.stop();
+      } else if (this.settings.dust) {
+        this.atmosphere.start();
+      }
+      this._saveSettings();
+    });
+
+    this.elements.settingHighContrast?.addEventListener("change", (event) => {
+      const highContrast = Boolean(event.target.checked);
+      this.settings.highContrast = highContrast;
+      document.body.dataset.contrast = highContrast ? "high" : "normal";
+      this._saveSettings();
+    });
+
+    this.elements.settingTheme?.addEventListener("change", (event) => {
+      const theme = event.target.value;
+      this.settings.theme = theme;
+      document.body.dataset.theme = theme;
       this._saveSettings();
     });
 
@@ -688,7 +726,11 @@ class GameApp {
   }
 
   _applySettings() {
-    if (this.settings.dust) {
+    document.body.dataset.theme = this.settings.theme || "brass";
+    document.body.dataset.contrast = this.settings.highContrast ? "high" : "normal";
+    document.body.dataset.motion = this.settings.reduceMotion ? "reduced" : "full";
+
+    if (this.settings.dust && !this.settings.reduceMotion) {
       this.atmosphere.start();
     } else {
       this.atmosphere.stop();
@@ -697,6 +739,20 @@ class GameApp {
     this._syncAudioUI(this.settings.audio);
     if (this.elements.settingVolume) {
       this.elements.settingVolume.value = String(Math.round(this.settings.volume * 100));
+    }
+    if (this.elements.settingAmbientVolume) {
+      this.elements.settingAmbientVolume.value = String(
+        Math.round((this.settings.ambientVolume ?? 0.5) * 100)
+      );
+    }
+    if (this.elements.settingReduceMotion) {
+      this.elements.settingReduceMotion.checked = Boolean(this.settings.reduceMotion);
+    }
+    if (this.elements.settingHighContrast) {
+      this.elements.settingHighContrast.checked = Boolean(this.settings.highContrast);
+    }
+    if (this.elements.settingTheme) {
+      this.elements.settingTheme.value = this.settings.theme || "brass";
     }
   }
 
@@ -762,7 +818,15 @@ class GameApp {
   }
 
   _loadSettings() {
-    const defaults = { dust: true, audio: true, volume: 0.6 };
+    const defaults = {
+      dust: true,
+      audio: true,
+      volume: 0.6,
+      ambientVolume: 0.5,
+      reduceMotion: false,
+      highContrast: false,
+      theme: "brass",
+    };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
       return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;

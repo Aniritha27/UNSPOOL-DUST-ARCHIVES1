@@ -964,6 +964,83 @@ body::after {
   cursor: pointer;
 }
 
+.setting-select {
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(16, 12, 8, 0.9);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Board Themes: Classic Brass (default), Midnight Blue, Forest Green
+   ========================================================================== */
+body[data-theme="midnight"] {
+  --bg-obsidian: #050912;
+  --bg-deep: #0b1322;
+  --brass-dark: #33537d;
+  --brass-mid: #638cc0;
+  --brass-bright: #9ec0ea;
+  --brass-highlight: #d4e6fb;
+  --brass-glow: rgba(158, 192, 234, 0.25);
+  --border-subtle: rgba(120, 160, 214, 0.28);
+  --border-brass: rgba(158, 192, 234, 0.52);
+  --text-primary: #eaf1fb;
+  --text-secondary: #a2b7d4;
+  --text-muted: #6e83a1;
+}
+
+body[data-theme="midnight"] #atmosphere-canvas {
+  background: radial-gradient(ellipse at 50% 22%, #13223b 0%, #09111f 52%, #04070e 100%);
+}
+
+body[data-theme="forest"] {
+  --bg-obsidian: #060c09;
+  --bg-deep: #0d1912;
+  --brass-dark: #3b5c43;
+  --brass-mid: #6d9a73;
+  --brass-bright: #9ec9a1;
+  --brass-highlight: #d3ecd4;
+  --brass-glow: rgba(158, 201, 161, 0.25);
+  --border-subtle: rgba(120, 168, 126, 0.28);
+  --border-brass: rgba(158, 201, 161, 0.52);
+  --text-primary: #eaf5eb;
+  --text-secondary: #a3bfa6;
+  --text-muted: #6f8a72;
+}
+
+body[data-theme="forest"] #atmosphere-canvas {
+  background: radial-gradient(ellipse at 50% 22%, #162b1f 0%, #0b160f 52%, #040906 100%);
+}
+
+/* High Contrast Accessibility Mode */
+body[data-contrast="high"] {
+  --bg-obsidian: #000000;
+  --bg-deep: #000000;
+  --text-primary: #ffffff;
+  --text-secondary: #f2f2f2;
+  --text-muted: #d4d4d4;
+  --border-subtle: #ffffff;
+  --border-brass: #ffd76a;
+  --brass-bright: #ffd76a;
+  --brass-highlight: #fff0a8;
+  --success: #5cff7f;
+}
+
+/* Reduced Animation Preference */
+body[data-motion="reduced"]::before,
+body[data-motion="reduced"]::after,
+body[data-motion="reduced"] *,
+body[data-motion="reduced"] *::before,
+body[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 .setting-row-danger {
   padding-top: var(--space-sm);
   border-top: 1px solid var(--border-subtle);

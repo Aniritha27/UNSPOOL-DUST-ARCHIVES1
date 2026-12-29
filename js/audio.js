@@ -19,6 +19,7 @@ export class AudioEngine {
 
     this.enabled = options.enabled ?? true;
     this.volume = this._clamp(options.volume ?? 0.6, 0, 1);
+    this.ambientVolume = this._clamp(options.ambientVolume ?? 0.5, 0, 1);
   }
 
   /**
@@ -84,6 +85,23 @@ export class AudioEngine {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(this.volume, now, 0.03);
+    }
+  }
+
+  /**
+   * Set ambient drone volume level [0..1].
+   * @param {number} value
+   */
+  setAmbientVolume(value) {
+    this.ambientVolume = this._clamp(Number(value), 0, 1);
+    if (this.ambientGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.ambientGain.gain.cancelScheduledValues(now);
+      this.ambientGain.gain.setTargetAtTime(
+        Math.max(0.0001, this.ambientVolume * 0.28),
+        now,
+        0.05
+      );
     }
   }
 
