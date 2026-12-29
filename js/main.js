@@ -39,6 +39,8 @@ class GameApp {
       modalSettings: document.getElementById("modal-settings"),
       modalHowTo: document.getElementById("modal-howto"),
       modalCredits: document.getElementById("modal-credits"),
+      modalReset: document.getElementById("modal-reset"),
+      btnConfirmReset: document.getElementById("btn-confirm-reset"),
       settingDust: document.getElementById("setting-dust"),
       settingAudio: document.getElementById("setting-audio"),
       settingVolume: document.getElementById("setting-volume"),
@@ -137,8 +139,18 @@ class GameApp {
 
     this.elements.btnReset?.addEventListener("click", () => {
       this.audio.playClick();
-      this.puzzle.reset();
-      this._saveProgress();
+      const state = this.puzzle.getState();
+      if (state.isActive && state.turns > 0) {
+        this._openModal(this.elements.modalReset);
+        return;
+      }
+      this._performReset();
+    });
+
+    this.elements.btnConfirmReset?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._closeAllModals();
+      this._performReset();
     });
 
     this.elements.btnHint?.addEventListener("click", () => {
@@ -213,6 +225,7 @@ class GameApp {
       this.elements.modalSettings,
       this.elements.modalHowTo,
       this.elements.modalCredits,
+      this.elements.modalReset,
     ].forEach((modal) => {
       modal?.addEventListener("click", (event) => {
         if (event.target === modal) {
@@ -254,7 +267,14 @@ class GameApp {
       this.elements.modalSettings,
       this.elements.modalHowTo,
       this.elements.modalCredits,
+      this.elements.modalReset,
     ].forEach((modal) => modal?.classList.add("is-hidden"));
+  }
+
+  _performReset() {
+    this.elements.board?.classList.remove("is-solved");
+    this.puzzle.reset();
+    this._saveProgress();
   }
 
   handleUpdate({ turns, aligned, total }) {

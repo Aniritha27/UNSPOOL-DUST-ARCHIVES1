@@ -175,6 +175,25 @@
     </div>
   </div>
 
+  <!-- Reset Confirmation Modal -->
+  <div id="modal-reset" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="reset-title" class="modal-title">Reset Spools</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close Reset Dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Restore all three spools to their starting positions and clear your current turns and alignment progress?
+        </p>
+      </div>
+      <div class="modal-footer" style="gap: 0.5rem;">
+        <button class="btn" type="button" data-close-modal>Cancel</button>
+        <button id="btn-confirm-reset" class="btn btn-primary" type="button">Reset Spools</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modular ES Scripts -->
   <script type="module" src="js/main.js"></script>
 </body>
