@@ -19,6 +19,26 @@ import { PuzzleEngine } from "./puzzle.js";
 const SAVE_KEY = "unspool_save_v1";
 const SETTINGS_KEY = "unspool_settings_v1";
 const LORE_KEY = "unspool_lore_v1";
+const TUTORIAL_KEY = "unspool_tutorial_done_v1";
+
+const TUTORIAL_STEPS = [
+  {
+    heading: "Spool Rotation",
+    text: "Click any brass spool—or focus it with Tab and press Enter or Space—to rotate it 90° clockwise through North, East, South, and West.",
+  },
+  {
+    heading: "Target Direction",
+    text: "Each spool displays a target direction indicator above it (↑ North, → East, ↓ South, ← West). Rotate the spool until its glowing pointer needle matches that mark.",
+  },
+  {
+    heading: "Alignment",
+    text: "When a spool reaches its target direction, its connection points glow sage green and the horizontal binding thread bridge advances across the chamber.",
+  },
+  {
+    heading: "Seal Unlocking",
+    text: "Align every spool in the chamber to unbind the archive seal, record your final turn count, and unlock new story fragments and achievements.",
+  },
+];
 
 /**
  * GameApp
@@ -68,6 +88,14 @@ class GameApp {
       modalLore: document.getElementById("modal-lore"),
       modalAchievements: document.getElementById("modal-achievements"),
       modalDaily: document.getElementById("modal-daily"),
+      modalTutorial: document.getElementById("modal-tutorial"),
+      tutorialStepLabel: document.getElementById("tutorial-step-label"),
+      tutorialHeading: document.getElementById("tutorial-heading"),
+      tutorialText: document.getElementById("tutorial-text"),
+      btnTutorialBack: document.getElementById("btn-tutorial-back"),
+      btnTutorialNext: document.getElementById("btn-tutorial-next"),
+      btnTutorialSkip: document.getElementById("btn-tutorial-skip"),
+      btnTutorialSkipX: document.getElementById("btn-tutorial-skip-x"),
       dailySummary: document.getElementById("daily-summary"),
       dailyCalendar: document.getElementById("daily-calendar"),
       dailyHistoryList: document.getElementById("daily-history"),
@@ -89,6 +117,7 @@ class GameApp {
     this.dailyHistory = loadDailyHistory();
     this.currentDailyKey = null;
     this.usedHintThisRun = false;
+    this.tutorialStep = 0;
 
     this.atmosphere = new AtmosphereEngine(this.elements.canvas, {
       particleCount: 70,
@@ -167,6 +196,7 @@ class GameApp {
       this.puzzle.start();
       this._updateModeLabel();
       this._saveProgress();
+      this._maybeShowTutorial();
     });
 
     this.elements.btnMenuDaily?.addEventListener("click", () => {
@@ -314,6 +344,31 @@ class GameApp {
       }
     });
 
+    this.elements.btnTutorialBack?.addEventListener("click", () => {
+      this.audio.playClick();
+      if (this.tutorialStep > 0) {
+        this.tutorialStep -= 1;
+        this._renderTutorialStep();
+      }
+    });
+
+    this.elements.btnTutorialNext?.addEventListener("click", () => {
+      this.audio.playClick();
+      if (this.tutorialStep < TUTORIAL_STEPS.length - 1) {
+        this.tutorialStep += 1;
+        this._renderTutorialStep();
+      } else {
+        this._completeTutorial();
+      }
+    });
+
+    [this.elements.btnTutorialSkip, this.elements.btnTutorialSkipX].forEach((btn) => {
+      btn?.addEventListener("click", () => {
+        this.audio.playClick();
+        this._completeTutorial();
+      });
+    });
+
     // Close modals via close buttons or backdrop click
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -375,7 +430,49 @@ class GameApp {
       this.elements.modalLore,
       this.elements.modalAchievements,
       this.elements.modalDaily,
+      this.elements.modalTutorial,
     ].forEach((modal) => modal?.classList.add("is-hidden"));
+  }
+
+  _maybeShowTutorial() {
+    try {
+      if (window.localStorage.getItem(TUTORIAL_KEY) === "1") return;
+    } catch {
+      return;
+    }
+    this.tutorialStep = 0;
+    this._renderTutorialStep();
+    this._openModal(this.elements.modalTutorial);
+  }
+
+  _renderTutorialStep() {
+    const step = TUTORIAL_STEPS[this.tutorialStep];
+    if (!step) return;
+    if (this.elements.tutorialStepLabel) {
+      this.elements.tutorialStepLabel.textContent = `Step ${this.tutorialStep + 1} of ${TUTORIAL_STEPS.length}`;
+    }
+    if (this.elements.tutorialHeading) {
+      this.elements.tutorialHeading.textContent = step.heading;
+    }
+    if (this.elements.tutorialText) {
+      this.elements.tutorialText.textContent = step.text;
+    }
+    if (this.elements.btnTutorialBack) {
+      this.elements.btnTutorialBack.disabled = this.tutorialStep === 0;
+    }
+    if (this.elements.btnTutorialNext) {
+      this.elements.btnTutorialNext.textContent =
+        this.tutorialStep === TUTORIAL_STEPS.length - 1 ? "Begin" : "Next";
+    }
+  }
+
+  _completeTutorial() {
+    try {
+      window.localStorage.setItem(TUTORIAL_KEY, "1");
+    } catch {
+      // Ignore storage errors
+    }
+    this._closeAllModals();
   }
 
   _startDailyChallenge() {

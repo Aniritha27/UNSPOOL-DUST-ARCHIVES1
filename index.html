@@ -278,6 +278,30 @@
     </div>
   </div>
 
+  <!-- First-Time Tutorial Modal -->
+  <div id="modal-tutorial" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tutorial-title" class="modal-title">Archive Tutorial</h2>
+        <button id="btn-tutorial-skip-x" class="modal-close" type="button" aria-label="Skip Tutorial">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="tutorial-step-label" class="modal-note">Step 1 of 4</p>
+        <h3 id="tutorial-heading" class="lore-entry-title">Spool Rotation</h3>
+        <p id="tutorial-text" class="modal-text">
+          Click any brass spool—or focus it with Tab and press Enter or Space—to rotate it 90° clockwise through North, East, South, and West.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between; gap: 0.5rem;">
+        <button id="btn-tutorial-skip" class="btn btn-ghost" type="button">Skip</button>
+        <div style="display: flex; gap: 0.5rem;">
+          <button id="btn-tutorial-back" class="btn" type="button" disabled>Back</button>
+          <button id="btn-tutorial-next" class="btn btn-primary" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modular ES Scripts -->
   <script type="module" src="js/main.js"></script>
 </body>
