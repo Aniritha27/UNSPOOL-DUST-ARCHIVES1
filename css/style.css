@@ -983,6 +983,62 @@ body::after {
   color: var(--text-muted);
 }
 
+/* Archive Lore Modal */
+.modal-card-wide {
+  max-width: 560px;
+}
+
+.lore-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.lore-entry {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(16, 12, 8, 0.72);
+}
+
+.lore-entry.is-locked {
+  opacity: 0.58;
+  border-style: dashed;
+}
+
+.lore-entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.lore-entry-title {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--brass-highlight);
+}
+
+.lore-badge {
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.lore-entry-text {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  line-height: 1.5;
+}
+
 /* Responsive Adjustments */
 @media (max-width: 600px) {
   .game-shell {

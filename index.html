@@ -107,6 +107,7 @@
         <button id="btn-return-menu" class="btn" type="button">Return to Menu</button>
         <button id="btn-reset" class="btn" type="button">Reset</button>
         <button id="btn-hint" class="btn btn-primary" type="button">Hint</button>
+        <button id="btn-lore" class="btn" type="button">Lore</button>
         <button id="btn-atmosphere" class="btn btn-ghost" type="button" aria-pressed="true">
           Dust: On
         </button>
@@ -215,6 +216,23 @@
       <div class="modal-footer" style="gap: 0.5rem;">
         <button class="btn" type="button" data-close-modal>Cancel</button>
         <button id="btn-confirm-reset" class="btn btn-primary" type="button">Reset Spools</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Archive Lore Modal -->
+  <div id="modal-lore" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="lore-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="lore-title" class="modal-title">Archive Lore</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close Archive Lore">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="lore-progress" class="modal-note">0 / 5 Fragments Unlocked</p>
+        <div id="lore-entries" class="lore-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" data-close-modal>Close</button>
       </div>
     </div>
   </div>

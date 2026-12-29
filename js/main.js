@@ -1,9 +1,11 @@
 import { AtmosphereEngine } from "./atmosphere.js";
 import { AudioEngine } from "./audio.js";
+import { LORE_ENTRIES, SPOOL_DESCRIPTIONS } from "./lore.js";
 import { PuzzleEngine } from "./puzzle.js";
 
 const SAVE_KEY = "unspool_save_v1";
 const SETTINGS_KEY = "unspool_settings_v1";
+const LORE_KEY = "unspool_lore_v1";
 
 /**
  * GameApp
@@ -37,6 +39,7 @@ class GameApp {
       btnReturnMenu: document.getElementById("btn-return-menu"),
       btnReset: document.getElementById("btn-reset"),
       btnHint: document.getElementById("btn-hint"),
+      btnLore: document.getElementById("btn-lore"),
       btnAtmosphere: document.getElementById("btn-atmosphere"),
       btnMute: document.getElementById("btn-mute"),
 
@@ -45,6 +48,9 @@ class GameApp {
       modalHowTo: document.getElementById("modal-howto"),
       modalCredits: document.getElementById("modal-credits"),
       modalReset: document.getElementById("modal-reset"),
+      modalLore: document.getElementById("modal-lore"),
+      loreProgress: document.getElementById("lore-progress"),
+      loreEntries: document.getElementById("lore-entries"),
       btnConfirmReset: document.getElementById("btn-confirm-reset"),
       settingDust: document.getElementById("setting-dust"),
       settingAudio: document.getElementById("setting-audio"),
@@ -54,6 +60,7 @@ class GameApp {
     };
 
     this.settings = this._loadSettings();
+    this.unlockedLore = this._loadLore();
 
     this.atmosphere = new AtmosphereEngine(this.elements.canvas, {
       particleCount: 70,
@@ -67,10 +74,17 @@ class GameApp {
     this.puzzle = new PuzzleEngine(this.elements.board, {
       onUpdate: (stats) => this.handleUpdate(stats),
       onStatusChange: (message) => this.updateStatus(message),
-      onSpoolRotate: (_index, isAligned) => {
+      onSpoolRotate: (index, isAligned) => {
         this.audio.playRotate();
         if (isAligned) {
           this.audio.playAlign();
+          const newlyUnlocked = this._unlockLore("entry_align");
+          const spoolInfo = SPOOL_DESCRIPTIONS[index];
+          if (newlyUnlocked) {
+            this.updateStatus(`Lore Unlocked: Brass Heartbeat — ${spoolInfo?.name ?? "Spool"} aligned.`);
+          } else if (spoolInfo) {
+            this.updateStatus(`${spoolInfo.name}: ${spoolInfo.text}`);
+          }
         }
       },
       onSolve: (turns) => this.handleSolve(turns),
@@ -187,6 +201,12 @@ class GameApp {
       this.updateStatus(hintMessage);
     });
 
+    this.elements.btnLore?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._renderLoreModal();
+      this._openModal(this.elements.modalLore);
+    });
+
     this.elements.btnAtmosphere?.addEventListener("click", () => {
       this.audio.playClick();
       const isOn = this.atmosphere.toggle();
@@ -254,6 +274,7 @@ class GameApp {
       this.elements.modalHowTo,
       this.elements.modalCredits,
       this.elements.modalReset,
+      this.elements.modalLore,
     ].forEach((modal) => {
       modal?.addEventListener("click", (event) => {
         if (event.target === modal) {
@@ -296,6 +317,7 @@ class GameApp {
       this.elements.modalHowTo,
       this.elements.modalCredits,
       this.elements.modalReset,
+      this.elements.modalLore,
     ].forEach((modal) => modal?.classList.add("is-hidden"));
   }
 
@@ -332,14 +354,62 @@ class GameApp {
   handleSolve(turns) {
     this.audio.playVictory();
     this.elements.board?.classList.add("is-solved");
+
+    const modeKey = this.puzzle.getState().mode || "beginner";
+    this._unlockLore(`entry_${modeKey}`);
+
     if (this.elements.victoryTurnsValue) {
       this.elements.victoryTurnsValue.textContent = String(turns);
     }
     this.elements.victoryBanner?.classList.remove("is-hidden");
     this._saveProgress();
     if (this.elements.message) {
-      this.elements.message.textContent = "All three spools aligned. The archive seal is unbound.";
+      this.elements.message.textContent =
+        "All spools aligned. Open Lore to read the newly unlocked archive fragment.";
     }
+  }
+
+  _unlockLore(id) {
+    if (this.unlockedLore.includes(id)) return false;
+    this.unlockedLore.push(id);
+    try {
+      window.localStorage.setItem(LORE_KEY, JSON.stringify(this.unlockedLore));
+    } catch {
+      // Ignore storage errors
+    }
+    return true;
+  }
+
+  _loadLore() {
+    const defaults = ["entry_vault"];
+    try {
+      const raw = window.localStorage.getItem(LORE_KEY);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? [...new Set([...defaults, ...parsed])] : defaults;
+    } catch {
+      return defaults;
+    }
+  }
+
+  _renderLoreModal() {
+    if (!this.elements.loreEntries || !this.elements.loreProgress) return;
+    this.elements.loreProgress.textContent = `${this.unlockedLore.length} / ${LORE_ENTRIES.length} Fragments Unlocked`;
+    this.elements.loreEntries.innerHTML = "";
+
+    LORE_ENTRIES.forEach((entry) => {
+      const isUnlocked = this.unlockedLore.includes(entry.id);
+      const card = document.createElement("article");
+      card.className = isUnlocked ? "lore-entry" : "lore-entry is-locked";
+      card.innerHTML = `
+        <div class="lore-entry-header">
+          <h3 class="lore-entry-title">${entry.chapter}: ${isUnlocked ? entry.title : "Sealed Fragment"}</h3>
+          <span class="lore-badge">${isUnlocked ? "Unlocked" : "Locked"}</span>
+        </div>
+        <p class="lore-entry-text">${isUnlocked ? entry.text : entry.unlockHint}</p>
+      `;
+      this.elements.loreEntries.appendChild(card);
+    });
   }
 
   _applySettings() {
