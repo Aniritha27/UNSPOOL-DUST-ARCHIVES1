@@ -1,152 +1,238 @@
 /**
  * PuzzleEngine
- * Modular placeholder puzzle logic for Unspool: Dust Archives.
- * Renders a 3x3 alignment grid where clicking a tile cycles its rune/state.
+ * Central chamber puzzle with three rotating brass spools and target
+ * direction indicators (North, East, South, West).
  */
 export class PuzzleEngine {
   /**
-   * @param {HTMLElement} container - Target DOM element for the puzzle board.
+   * @param {HTMLElement} container
    * @param {Object} [callbacks]
-   * @param {Function} [callbacks.onMove] - Called with (moveCount) on each player move.
-   * @param {Function} [callbacks.onStatusChange] - Called with (statusText, message).
-   * @param {Function} [callbacks.onSolve] - Called when the puzzle is solved.
+   * @param {Function} [callbacks.onUpdate] - Called with ({ turns, aligned, total }).
+   * @param {Function} [callbacks.onStatusChange] - Called with (message).
+   * @param {Function} [callbacks.onSpoolRotate] - Called with (index, isAligned).
+   * @param {Function} [callbacks.onSolve] - Called with (turns).
    */
   constructor(container, callbacks = {}) {
     this.container = container;
     this.callbacks = callbacks;
 
-    this.symbols = ["I", "II", "III"];
-    this.gridSize = 9;
-    this.targetState = 0; // All tiles aligned to index 0 ("I")
+    this.directions = [
+      { label: "North", arrow: "↑" },
+      { label: "East", arrow: "→" },
+      { label: "South", arrow: "↓" },
+      { label: "West", arrow: "←" },
+    ];
 
-    this.tiles = [];
-    this.moves = 0;
+    this.roman = ["I", "II", "III"];
+    this.spools = [];
+    this.turns = 0;
+    this.hintedIndex = null;
     this.isActive = false;
   }
 
   /**
-   * Initialize and render the default board state.
+   * Initialize chamber with default preview state.
    */
   init() {
-    this.tiles = Array.from({ length: this.gridSize }, () => 0);
-    this.moves = 0;
+    this.spools = [
+      { current: 0, target: 0 },
+      { current: 1, target: 1 },
+      { current: 2, target: 2 },
+    ];
+    this.turns = 0;
+    this.hintedIndex = null;
     this.isActive = false;
     this.render();
-    this._emitStatus("Ready", "Press Start to begin unspooling Archive 01.");
+    this._emitUpdate();
   }
 
   /**
-   * Start or restart a playable puzzle session.
+   * Start a new playable puzzle in the central chamber.
    */
   start() {
-    this.tiles = Array.from({ length: this.gridSize }, (_, idx) => (idx % 2 === 0 ? 1 : 2));
-    this.moves = 0;
+    this.spools = [
+      { current: 3, target: 0 }, // Needs 1 turn to North
+      { current: 0, target: 2 }, // Needs 2 turns to South
+      { current: 2, target: 1 }, // Needs 3 turns to East
+    ];
+    this.turns = 0;
+    this.hintedIndex = null;
     this.isActive = true;
     this.render();
-    this._emitMove();
-    this._emitStatus("Active", "Click fragments to align every tile to I.");
+    this._emitUpdate();
+    this._emitStatus("Rotate each brass spool to match its target direction indicator.");
   }
 
   /**
-   * Reset the board to a fresh active state.
+   * Reset the chamber puzzle.
    */
   reset() {
     this.start();
   }
 
   /**
-   * Export serializable puzzle state for saving.
-   * @returns {{tiles: number[], moves: number, isActive: boolean}}
+   * Highlight one unaligned spool and provide a directional hint.
+   * @returns {string} Hint message
+   */
+  getHint() {
+    if (!this.isActive) {
+      return "This archive is already unspooled. Press Reset to play again.";
+    }
+
+    const index = this.spools.findIndex((s) => s.current !== s.target);
+    if (index === -1) {
+      return "All spools are already aligned.";
+    }
+
+    this.hintedIndex = index;
+    const spool = this.spools[index];
+    const targetDir = this.directions[spool.target].label;
+    const stepsLeft = (spool.target - spool.current + 4) % 4;
+    this.render();
+
+    return `Spool ${this.roman[index]} needs ${stepsLeft} clockwise turn${stepsLeft > 1 ? "s" : ""} to face ${targetDir}.`;
+  }
+
+  /**
+   * Rotate a spool 90° clockwise.
+   * @param {number} index
+   */
+  rotateSpool(index) {
+    if (!this.isActive || !this.spools[index]) return;
+
+    const spool = this.spools[index];
+    spool.current = (spool.current + 1) % 4;
+    this.turns += 1;
+    this.hintedIndex = null;
+
+    const isAligned = spool.current === spool.target;
+    this.render();
+    this._emitUpdate();
+    this.callbacks.onSpoolRotate?.(index, isAligned);
+
+    if (this.isSolved()) {
+      this.isActive = false;
+      this._emitStatus(`Archive unspooled cleanly in ${this.turns} turns.`);
+      this.callbacks.onSolve?.(this.turns);
+    } else if (isAligned) {
+      this._emitStatus(`Spool ${this.roman[index]} locked into alignment.`);
+    }
+  }
+
+  /**
+   * Count how many spools match their target direction.
+   * @returns {number}
+   */
+  getAlignedCount() {
+    return this.spools.filter((s) => s.current === s.target).length;
+  }
+
+  /**
+   * Check whether all spools are aligned.
+   * @returns {boolean}
+   */
+  isSolved() {
+    return this.spools.length > 0 && this.getAlignedCount() === this.spools.length;
+  }
+
+  /**
+   * Export serializable state for saving.
    */
   getState() {
     return {
-      tiles: [...this.tiles],
-      moves: this.moves,
+      spools: this.spools.map((s) => ({ ...s })),
+      turns: this.turns,
       isActive: this.isActive,
     };
   }
 
   /**
-   * Restore puzzle state from a previously saved object.
-   * @param {{tiles: number[], moves: number, isActive: boolean}} savedState
+   * Restore puzzle state from saved object.
+   * @param {Object} savedState
    */
   loadState(savedState) {
-    if (!savedState || !Array.isArray(savedState.tiles)) {
+    if (!savedState || !Array.isArray(savedState.spools) || savedState.spools.length !== 3) {
       this.start();
       return;
     }
 
-    this.tiles = savedState.tiles.slice(0, this.gridSize);
-    this.moves = Number(savedState.moves) || 0;
+    this.spools = savedState.spools.map((s) => ({
+      current: Number(s.current) % 4,
+      target: Number(s.target) % 4,
+    }));
+    this.turns = Number(savedState.turns) || 0;
     this.isActive = Boolean(savedState.isActive);
+    this.hintedIndex = null;
     this.render();
-    this._emitMove();
+    this._emitUpdate();
 
     if (this.isSolved()) {
       this.isActive = false;
-      this._emitStatus("Unspooled", `Archive aligned in ${this.moves} moves.`);
+      this._emitStatus(`Archive unspooled cleanly in ${this.turns} turns.`);
     } else {
-      this._emitStatus("Active", "Click fragments to align every tile to I.");
+      this._emitStatus("Rotate each brass spool to match its target direction indicator.");
     }
   }
 
   /**
-   * Handle interaction on a specific tile index.
-   * @param {number} index
-   */
-  handleTileClick(index) {
-    if (!this.isActive) return;
-
-    this.tiles[index] = (this.tiles[index] + 1) % this.symbols.length;
-    this.moves += 1;
-    const isAligned = this.tiles[index] === this.targetState;
-    this.render();
-    this._emitMove();
-    this.callbacks.onTileRotate?.(index, isAligned);
-
-    if (this.isSolved()) {
-      this.isActive = false;
-      this._emitStatus("Unspooled", `Archive aligned in ${this.moves} moves.`);
-      this.callbacks.onSolve?.(this.moves);
-    }
-  }
-
-  /**
-   * Check whether all tiles match the target alignment.
-   * @returns {boolean}
-   */
-  isSolved() {
-    return this.tiles.every((value) => value === this.targetState);
-  }
-
-  /**
-   * Render tile buttons into the puzzle board container.
+   * Render the three spool slots and target direction indicators.
    */
   render() {
     if (!this.container) return;
     this.container.innerHTML = "";
 
-    this.tiles.forEach((state, index) => {
-      const tile = document.createElement("button");
-      tile.type = "button";
-      tile.className = "puzzle-tile";
-      tile.textContent = this.symbols[state];
-      tile.setAttribute("aria-label", `Fragment ${index + 1}, value ${this.symbols[state]}`);
+    this.spools.forEach((spool, index) => {
+      const slot = document.createElement("div");
+      slot.className = "spool-slot";
 
-      if (state === this.targetState) {
-        tile.classList.add("is-aligned");
-      }
+      const isAligned = spool.current === spool.target;
+      if (isAligned) slot.classList.add("is-aligned");
+      if (this.hintedIndex === index) slot.classList.add("is-hinted");
 
-      tile.addEventListener("click", () => this.handleTileClick(index));
-      this.container.appendChild(tile);
+      const targetInfo = this.directions[spool.target];
+      const currentInfo = this.directions[spool.current];
+
+      // Target direction indicator
+      const indicator = document.createElement("div");
+      indicator.className = "target-indicator";
+      indicator.innerHTML = `<span>Target</span><span class="target-arrow" aria-hidden="true">${targetInfo.arrow}</span><span>${targetInfo.label}</span>`;
+
+      // Interactive brass spool
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "spool-btn";
+      btn.style.transform = `rotate(${spool.current * 90}deg)`;
+      btn.setAttribute(
+        "aria-label",
+        `Spool ${this.roman[index]}, facing ${currentInfo.label}, target ${targetInfo.label}`
+      );
+      btn.innerHTML = `
+        <span class="spool-pointer" aria-hidden="true"></span>
+        <span class="spool-core">${this.roman[index]}</span>
+      `;
+      btn.addEventListener("click", () => this.rotateSpool(index));
+
+      // Footer label
+      const label = document.createElement("span");
+      label.className = "spool-label";
+      label.textContent = isAligned ? "Aligned" : currentInfo.label;
+
+      slot.appendChild(indicator);
+      slot.appendChild(btn);
+      slot.appendChild(label);
+      this.container.appendChild(slot);
     });
   }
 
-  _emitMove() {
-    this.callbacks.onMove?.(this.moves);
+  _emitUpdate() {
+    this.callbacks.onUpdate?.({
+      turns: this.turns,
+      aligned: this.getAlignedCount(),
+      total: this.spools.length,
+    });
   }
 
-  _emitStatus(status, message) {
-    this.callbacks.onStatusChange?.(status, message);
+  _emitStatus(message) {
+    this.callbacks.onStatusChange?.(message);
   }
 }

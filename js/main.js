@@ -18,8 +18,8 @@ class GameApp {
       gameShell: document.getElementById("game-app"),
       board: document.getElementById("puzzle-board"),
       message: document.getElementById("puzzle-message"),
-      hudMoves: document.getElementById("hud-moves"),
-      hudStatus: document.getElementById("hud-status"),
+      hudTurns: document.getElementById("hud-turns"),
+      hudAligned: document.getElementById("hud-aligned"),
 
       // Menu buttons
       btnMenuStart: document.getElementById("btn-menu-start"),
@@ -31,6 +31,7 @@ class GameApp {
       // In-game buttons
       btnReturnMenu: document.getElementById("btn-return-menu"),
       btnReset: document.getElementById("btn-reset"),
+      btnHint: document.getElementById("btn-hint"),
       btnAtmosphere: document.getElementById("btn-atmosphere"),
       btnMute: document.getElementById("btn-mute"),
 
@@ -57,15 +58,15 @@ class GameApp {
     });
 
     this.puzzle = new PuzzleEngine(this.elements.board, {
-      onMove: (moves) => this.handleMove(moves),
-      onStatusChange: (status, message) => this.updateStatus(status, message),
-      onTileRotate: (_index, isAligned) => {
+      onUpdate: (stats) => this.handleUpdate(stats),
+      onStatusChange: (message) => this.updateStatus(message),
+      onSpoolRotate: (_index, isAligned) => {
         this.audio.playRotate();
         if (isAligned) {
           this.audio.playAlign();
         }
       },
-      onSolve: (moves) => this.handleSolve(moves),
+      onSolve: (turns) => this.handleSolve(turns),
     });
   }
 
@@ -138,6 +139,12 @@ class GameApp {
       this.audio.playClick();
       this.puzzle.reset();
       this._saveProgress();
+    });
+
+    this.elements.btnHint?.addEventListener("click", () => {
+      this.audio.playClick();
+      const hintMessage = this.puzzle.getHint();
+      this.updateStatus(hintMessage);
     });
 
     this.elements.btnAtmosphere?.addEventListener("click", () => {
@@ -250,27 +257,27 @@ class GameApp {
     ].forEach((modal) => modal?.classList.add("is-hidden"));
   }
 
-  handleMove(moves) {
-    if (this.elements.hudMoves) {
-      this.elements.hudMoves.textContent = String(moves);
+  handleUpdate({ turns, aligned, total }) {
+    if (this.elements.hudTurns) {
+      this.elements.hudTurns.textContent = String(turns);
+    }
+    if (this.elements.hudAligned) {
+      this.elements.hudAligned.textContent = `${aligned} / ${total}`;
     }
     this._saveProgress();
   }
 
-  updateStatus(status, message) {
-    if (this.elements.hudStatus) {
-      this.elements.hudStatus.textContent = status;
-    }
+  updateStatus(message) {
     if (this.elements.message && message) {
       this.elements.message.textContent = message;
     }
   }
 
-  handleSolve(moves) {
+  handleSolve(turns) {
     this.audio.playVictory();
     this._saveProgress();
     if (this.elements.message) {
-      this.elements.message.textContent = `Archive unspooled cleanly in ${moves} moves. Press Reset to play again.`;
+      this.elements.message.textContent = `Archive unspooled cleanly in ${turns} turns. Press Reset to play again.`;
     }
   }
 
