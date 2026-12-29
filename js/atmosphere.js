@@ -111,6 +111,20 @@ export class AtmosphereEngine {
 
     this.ctx.clearRect(0, 0, this.width, this.height);
 
+    // Subtle warm archive lantern glow from above
+    const glow = this.ctx.createRadialGradient(
+      this.width * 0.5,
+      this.height * 0.12,
+      20,
+      this.width * 0.5,
+      this.height * 0.12,
+      Math.max(this.width, this.height) * 0.55
+    );
+    glow.addColorStop(0, "rgba(215, 178, 110, 0.08)");
+    glow.addColorStop(1, "rgba(215, 178, 110, 0)");
+    this.ctx.fillStyle = glow;
+    this.ctx.fillRect(0, 0, this.width, this.height);
+
     for (const p of this.particles) {
       p.x += p.speedX;
       p.y -= p.speedY;
