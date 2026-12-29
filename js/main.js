@@ -20,6 +20,9 @@ class GameApp {
       message: document.getElementById("puzzle-message"),
       hudTurns: document.getElementById("hud-turns"),
       hudAligned: document.getElementById("hud-aligned"),
+      victoryBanner: document.getElementById("victory-banner"),
+      victoryTurnsValue: document.getElementById("victory-turns-value"),
+      btnPlayAgain: document.getElementById("btn-play-again"),
 
       // Menu buttons
       btnMenuStart: document.getElementById("btn-menu-start"),
@@ -153,6 +156,11 @@ class GameApp {
       this._performReset();
     });
 
+    this.elements.btnPlayAgain?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._performReset();
+    });
+
     this.elements.btnHint?.addEventListener("click", () => {
       this.audio.playClick();
       const hintMessage = this.puzzle.getHint();
@@ -273,6 +281,7 @@ class GameApp {
 
   _performReset() {
     this.elements.board?.classList.remove("is-solved");
+    this.elements.victoryBanner?.classList.add("is-hidden");
     this.puzzle.reset();
     this._saveProgress();
   }
@@ -295,9 +304,14 @@ class GameApp {
 
   handleSolve(turns) {
     this.audio.playVictory();
+    this.elements.board?.classList.add("is-solved");
+    if (this.elements.victoryTurnsValue) {
+      this.elements.victoryTurnsValue.textContent = String(turns);
+    }
+    this.elements.victoryBanner?.classList.remove("is-hidden");
     this._saveProgress();
     if (this.elements.message) {
-      this.elements.message.textContent = `Archive unspooled cleanly in ${turns} turns. Press Reset to play again.`;
+      this.elements.message.textContent = "All three spools aligned. The archive seal is unbound.";
     }
   }
 

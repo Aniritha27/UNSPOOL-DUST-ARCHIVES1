@@ -329,6 +329,7 @@ export class PuzzleEngine {
       slot.classList.toggle("is-hinted", this.hintedIndex === index);
 
       if (btn) {
+        btn.disabled = !this.isActive;
         btn.style.transform = `rotate(${spool.angle}deg)`;
         btn.setAttribute(
           "aria-label",
@@ -384,6 +385,7 @@ export class PuzzleEngine {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "spool-btn";
+      btn.disabled = !this.isActive;
       btn.style.transform = `rotate(${spool.angle ?? spool.current * 90}deg)`;
       btn.setAttribute(
         "aria-label",

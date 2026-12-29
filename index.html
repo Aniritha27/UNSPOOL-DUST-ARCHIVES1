@@ -73,6 +73,19 @@
         <p id="puzzle-message" class="puzzle-message" aria-live="polite">
           Align the archive fragments to unspool the record.
         </p>
+
+        <!-- Victory Banner (shown when 3 / 3 aligned) -->
+        <div id="victory-banner" class="victory-banner is-hidden" role="status" aria-live="polite">
+          <div class="victory-seal" aria-hidden="true">✦</div>
+          <h3 class="victory-title">Seal Unbound</h3>
+          <p class="victory-subtitle">Archive 01 has been successfully unspooled.</p>
+          <p class="victory-turns">
+            Final Turn Count: <strong id="victory-turns-value">0</strong>
+          </p>
+          <button id="btn-play-again" class="btn btn-primary" type="button">
+            Play Again
+          </button>
+        </div>
       </section>
     </main>
 
