@@ -48,12 +48,13 @@ export class PuzzleEngine {
 
   /**
    * Start a new playable puzzle in the central chamber.
+   * Targets: Spool I -> East, Spool II -> South, Spool III -> North.
    */
   start() {
     this.spools = [
-      { current: 3, target: 0, angle: 270 }, // Needs 1 turn to North
-      { current: 0, target: 2, angle: 0 },   // Needs 2 turns to South
-      { current: 2, target: 1, angle: 180 }, // Needs 3 turns to East
+      { current: 0, target: 1, angle: 0 },   // Spool I: North -> East
+      { current: 1, target: 2, angle: 90 },  // Spool II: East -> South
+      { current: 2, target: 0, angle: 180 }, // Spool III: South -> North
     ];
     this.turns = 0;
     this.hintedIndex = null;
