@@ -70,6 +70,7 @@ class GameApp {
       btnMenuCredits: document.getElementById("btn-menu-credits"),
 
       // In-game buttons
+      btnPause: document.getElementById("btn-pause"),
       btnReturnMenu: document.getElementById("btn-return-menu"),
       btnReset: document.getElementById("btn-reset"),
       btnHint: document.getElementById("btn-hint"),
@@ -89,6 +90,12 @@ class GameApp {
       modalAchievements: document.getElementById("modal-achievements"),
       modalDaily: document.getElementById("modal-daily"),
       modalTutorial: document.getElementById("modal-tutorial"),
+      modalPause: document.getElementById("modal-pause"),
+      btnPauseResume: document.getElementById("btn-pause-resume"),
+      btnPauseResumeX: document.getElementById("btn-pause-resume-x"),
+      btnPauseRestart: document.getElementById("btn-pause-restart"),
+      btnPauseSettings: document.getElementById("btn-pause-settings"),
+      btnPauseMenu: document.getElementById("btn-pause-menu"),
       tutorialStepLabel: document.getElementById("tutorial-step-label"),
       tutorialHeading: document.getElementById("tutorial-heading"),
       tutorialText: document.getElementById("tutorial-text"),
@@ -122,6 +129,7 @@ class GameApp {
     this.currentDailyKey = null;
     this.usedHintThisRun = false;
     this.tutorialStep = 0;
+    this.isPaused = false;
 
     this.atmosphere = new AtmosphereEngine(this.elements.canvas, {
       particleCount: 70,
@@ -249,6 +257,44 @@ class GameApp {
     });
 
     // In-game controls
+    this.elements.btnPause?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._pauseGame();
+    });
+
+    this.elements.btnPauseResume?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._resumeGame();
+    });
+
+    this.elements.btnPauseResumeX?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._resumeGame();
+    });
+
+    this.elements.btnPauseRestart?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._resumeGame();
+      const state = this.puzzle.getState();
+      if (state.isActive && state.turns > 0) {
+        this._openModal(this.elements.modalReset);
+        return;
+      }
+      this._performReset();
+    });
+
+    this.elements.btnPauseSettings?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._openModal(this.elements.modalSettings);
+    });
+
+    this.elements.btnPauseMenu?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._resumeGame();
+      this._saveProgress();
+      this._showMenu();
+    });
+
     this.elements.btnReturnMenu?.addEventListener("click", () => {
       this.audio.playClick();
       this._saveProgress();
@@ -431,10 +477,31 @@ class GameApp {
       });
     });
 
-    // Keyboard Escape to close active modal
+    // Keyboard Escape to close active modal or toggle Pause/Resume in game
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
+      if (event.key !== "Escape") return;
+
+      const isGameVisible = !this.elements.gameShell?.classList.contains("is-hidden");
+      const anyOtherModalOpen = [
+        this.elements.modalSettings,
+        this.elements.modalHowTo,
+        this.elements.modalCredits,
+        this.elements.modalReset,
+        this.elements.modalLore,
+        this.elements.modalAchievements,
+        this.elements.modalDaily,
+        this.elements.modalTutorial,
+      ].some((m) => m && !m.classList.contains("is-hidden"));
+
+      if (anyOtherModalOpen) {
         this._closeAllModals();
+        return;
+      }
+
+      if (this.isPaused) {
+        this._resumeGame();
+      } else if (isGameVisible) {
+        this._pauseGame();
       }
     });
   }
@@ -469,7 +536,26 @@ class GameApp {
       this.elements.modalAchievements,
       this.elements.modalDaily,
       this.elements.modalTutorial,
+      this.elements.modalPause,
     ].forEach((modal) => modal?.classList.add("is-hidden"));
+  }
+
+  _pauseGame() {
+    this.isPaused = true;
+    this.elements.board?.setAttribute("inert", "");
+    if (this.elements.board) {
+      this.elements.board.style.pointerEvents = "none";
+    }
+    this._openModal(this.elements.modalPause);
+  }
+
+  _resumeGame() {
+    this.isPaused = false;
+    this.elements.board?.removeAttribute("inert");
+    if (this.elements.board) {
+      this.elements.board.style.pointerEvents = "";
+    }
+    this.elements.modalPause?.classList.add("is-hidden");
   }
 
   _maybeShowTutorial() {
