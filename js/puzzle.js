@@ -27,6 +27,7 @@ export class PuzzleEngine {
     this.spools = [];
     this.turns = 0;
     this.hintedIndex = null;
+    this.hintLevel = 0;
     this.isActive = false;
   }
 
@@ -58,6 +59,7 @@ export class PuzzleEngine {
     ];
     this.turns = 0;
     this.hintedIndex = null;
+    this.hintLevel = 0;
     this.isActive = true;
     this.render();
     this._emitUpdate();
@@ -72,7 +74,11 @@ export class PuzzleEngine {
   }
 
   /**
-   * Highlight one unaligned spool and provide a directional hint.
+   * Provide three progressive hints without automatically rotating any spool
+   * or revealing the complete answer immediately.
+   * Hint 1: Spool rotation mechanic.
+   * Hint 2: Identifies an unaligned spool facing the wrong direction.
+   * Hint 3: Reveals the clockwise turns required for that spool.
    * @returns {string} Hint message
    */
   getHint() {
@@ -85,13 +91,24 @@ export class PuzzleEngine {
       return "All spools are already aligned.";
     }
 
-    this.hintedIndex = index;
+    this.hintLevel = Math.min(this.hintLevel + 1, 3);
     const spool = this.spools[index];
+    const currentDir = this.directions[spool.current].label;
     const targetDir = this.directions[spool.target].label;
     const stepsLeft = (spool.target - spool.current + 4) % 4;
-    this.render();
 
-    return `Spool ${this.roman[index]} needs ${stepsLeft} clockwise turn${stepsLeft > 1 ? "s" : ""} to face ${targetDir}.`;
+    if (this.hintLevel === 1) {
+      return "Hint 1/3: Click a spool (or press Enter / Space) to rotate it 90° clockwise through North, East, South, and West.";
+    }
+
+    this.hintedIndex = index;
+    this._updateDomInPlace();
+
+    if (this.hintLevel === 2) {
+      return `Hint 2/3: Spool ${this.roman[index]} is currently facing ${currentDir}, which does not match its target indicator above it.`;
+    }
+
+    return `Hint 3/3: Rotate Spool ${this.roman[index]} ${stepsLeft} clockwise turn${stepsLeft > 1 ? "s" : ""} to align it with ${targetDir}.`;
   }
 
   /**
