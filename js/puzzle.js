@@ -122,11 +122,25 @@ export class PuzzleEngine {
   }
 
   /**
+   * Check whether a specific spool matches its target direction.
+   * @param {number} index
+   * @returns {boolean}
+   */
+  isSpoolAligned(index) {
+    const spool = this.spools[index];
+    if (!spool) return false;
+    return spool.current === spool.target;
+  }
+
+  /**
    * Count how many spools match their target direction.
    * @returns {number}
    */
   getAlignedCount() {
-    return this.spools.filter((s) => s.current === s.target).length;
+    return this.spools.reduce(
+      (count, _spool, index) => count + (this.isSpoolAligned(index) ? 1 : 0),
+      0
+    );
   }
 
   /**
