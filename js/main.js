@@ -1,3 +1,9 @@
+import {
+  ACHIEVEMENTS,
+  evaluateSolveAchievements,
+  loadAchievements,
+  saveAchievements,
+} from "./achievements.js";
 import { AtmosphereEngine } from "./atmosphere.js";
 import { AudioEngine } from "./audio.js";
 import { LORE_ENTRIES, SPOOL_DESCRIPTIONS } from "./lore.js";
@@ -40,6 +46,7 @@ class GameApp {
       btnReset: document.getElementById("btn-reset"),
       btnHint: document.getElementById("btn-hint"),
       btnLore: document.getElementById("btn-lore"),
+      btnAchievements: document.getElementById("btn-achievements"),
       btnAtmosphere: document.getElementById("btn-atmosphere"),
       btnMute: document.getElementById("btn-mute"),
 
@@ -49,6 +56,9 @@ class GameApp {
       modalCredits: document.getElementById("modal-credits"),
       modalReset: document.getElementById("modal-reset"),
       modalLore: document.getElementById("modal-lore"),
+      modalAchievements: document.getElementById("modal-achievements"),
+      achievementsProgress: document.getElementById("achievements-progress"),
+      achievementsList: document.getElementById("achievements-list"),
       loreProgress: document.getElementById("lore-progress"),
       loreEntries: document.getElementById("lore-entries"),
       btnConfirmReset: document.getElementById("btn-confirm-reset"),
@@ -61,6 +71,8 @@ class GameApp {
 
     this.settings = this._loadSettings();
     this.unlockedLore = this._loadLore();
+    this.unlockedAchievements = loadAchievements();
+    this.usedHintThisRun = false;
 
     this.atmosphere = new AtmosphereEngine(this.elements.canvas, {
       particleCount: 70,
@@ -197,6 +209,7 @@ class GameApp {
 
     this.elements.btnHint?.addEventListener("click", () => {
       this.audio.playClick();
+      this.usedHintThisRun = true;
       const hintMessage = this.puzzle.getHint();
       this.updateStatus(hintMessage);
     });
@@ -205,6 +218,12 @@ class GameApp {
       this.audio.playClick();
       this._renderLoreModal();
       this._openModal(this.elements.modalLore);
+    });
+
+    this.elements.btnAchievements?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._renderAchievementsModal();
+      this._openModal(this.elements.modalAchievements);
     });
 
     this.elements.btnAtmosphere?.addEventListener("click", () => {
@@ -275,6 +294,7 @@ class GameApp {
       this.elements.modalCredits,
       this.elements.modalReset,
       this.elements.modalLore,
+      this.elements.modalAchievements,
     ].forEach((modal) => {
       modal?.addEventListener("click", (event) => {
         if (event.target === modal) {
@@ -318,10 +338,12 @@ class GameApp {
       this.elements.modalCredits,
       this.elements.modalReset,
       this.elements.modalLore,
+      this.elements.modalAchievements,
     ].forEach((modal) => modal?.classList.add("is-hidden"));
   }
 
   _performReset() {
+    this.usedHintThisRun = false;
     this.elements.board?.classList.remove("is-solved");
     this.elements.victoryBanner?.classList.add("is-hidden");
     this.puzzle.reset();
@@ -358,6 +380,15 @@ class GameApp {
     const modeKey = this.puzzle.getState().mode || "beginner";
     this._unlockLore(`entry_${modeKey}`);
 
+    const newlyEarned = evaluateSolveAchievements(
+      { mode: modeKey, turns, usedHint: this.usedHintThisRun },
+      this.unlockedAchievements
+    );
+    if (newlyEarned.length > 0) {
+      this.unlockedAchievements.push(...newlyEarned);
+      saveAchievements(this.unlockedAchievements);
+    }
+
     if (this.elements.victoryTurnsValue) {
       this.elements.victoryTurnsValue.textContent = String(turns);
     }
@@ -365,8 +396,31 @@ class GameApp {
     this._saveProgress();
     if (this.elements.message) {
       this.elements.message.textContent =
-        "All spools aligned. Open Lore to read the newly unlocked archive fragment.";
+        newlyEarned.length > 0
+          ? `Achievement unlocked (${newlyEarned.length})! Check Achievements & Lore.`
+          : "All spools aligned. Open Lore to read your archive fragments.";
     }
+  }
+
+  _renderAchievementsModal() {
+    if (!this.elements.achievementsList || !this.elements.achievementsProgress) return;
+    this.elements.achievementsProgress.textContent =
+      `${this.unlockedAchievements.length} / ${ACHIEVEMENTS.length} Unlocked`;
+    this.elements.achievementsList.innerHTML = "";
+
+    ACHIEVEMENTS.forEach((item) => {
+      const isUnlocked = this.unlockedAchievements.includes(item.id);
+      const card = document.createElement("article");
+      card.className = isUnlocked ? "lore-entry" : "lore-entry is-locked";
+      card.innerHTML = `
+        <div class="lore-entry-header">
+          <h3 class="lore-entry-title">${item.title}</h3>
+          <span class="lore-badge">${isUnlocked ? "Unlocked" : "Locked"}</span>
+        </div>
+        <p class="lore-entry-text">${item.description}</p>
+      `;
+      this.elements.achievementsList.appendChild(card);
+    });
   }
 
   _unlockLore(id) {
