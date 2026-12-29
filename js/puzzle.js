@@ -55,6 +55,42 @@ export class PuzzleEngine {
   }
 
   /**
+   * Export serializable puzzle state for saving.
+   * @returns {{tiles: number[], moves: number, isActive: boolean}}
+   */
+  getState() {
+    return {
+      tiles: [...this.tiles],
+      moves: this.moves,
+      isActive: this.isActive,
+    };
+  }
+
+  /**
+   * Restore puzzle state from a previously saved object.
+   * @param {{tiles: number[], moves: number, isActive: boolean}} savedState
+   */
+  loadState(savedState) {
+    if (!savedState || !Array.isArray(savedState.tiles)) {
+      this.start();
+      return;
+    }
+
+    this.tiles = savedState.tiles.slice(0, this.gridSize);
+    this.moves = Number(savedState.moves) || 0;
+    this.isActive = Boolean(savedState.isActive);
+    this.render();
+    this._emitMove();
+
+    if (this.isSolved()) {
+      this.isActive = false;
+      this._emitStatus("Unspooled", `Archive aligned in ${this.moves} moves.`);
+    } else {
+      this._emitStatus("Active", "Click fragments to align every tile to I.");
+    }
+  }
+
+  /**
    * Handle interaction on a specific tile index.
    * @param {number} index
    */

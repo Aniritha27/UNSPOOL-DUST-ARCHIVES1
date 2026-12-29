@@ -1,29 +1,54 @@
 import { AtmosphereEngine } from "./atmosphere.js";
 import { PuzzleEngine } from "./puzzle.js";
 
+const SAVE_KEY = "unspool_save_v1";
+const SETTINGS_KEY = "unspool_settings_v1";
+
 /**
  * GameApp
- * Coordinates the UI, atmosphere canvas, and puzzle module.
+ * Coordinates the main menu, modals, atmosphere canvas, and puzzle module.
  */
 class GameApp {
   constructor() {
     this.elements = {
       canvas: document.getElementById("atmosphere-canvas"),
+      mainMenu: document.getElementById("main-menu"),
+      gameShell: document.getElementById("game-app"),
       board: document.getElementById("puzzle-board"),
       message: document.getElementById("puzzle-message"),
       hudMoves: document.getElementById("hud-moves"),
       hudStatus: document.getElementById("hud-status"),
-      btnStart: document.getElementById("btn-start"),
+
+      // Menu buttons
+      btnMenuStart: document.getElementById("btn-menu-start"),
+      btnMenuContinue: document.getElementById("btn-menu-continue"),
+      btnMenuSettings: document.getElementById("btn-menu-settings"),
+      btnMenuHowTo: document.getElementById("btn-menu-howto"),
+      btnMenuCredits: document.getElementById("btn-menu-credits"),
+
+      // In-game buttons
+      btnReturnMenu: document.getElementById("btn-return-menu"),
       btnReset: document.getElementById("btn-reset"),
       btnAtmosphere: document.getElementById("btn-atmosphere"),
+
+      // Modals
+      modalSettings: document.getElementById("modal-settings"),
+      modalHowTo: document.getElementById("modal-howto"),
+      modalCredits: document.getElementById("modal-credits"),
+      settingDust: document.getElementById("setting-dust"),
+      settingAudio: document.getElementById("setting-audio"),
+      btnClearSave: document.getElementById("btn-clear-save"),
+      settingsFeedback: document.getElementById("settings-feedback"),
     };
+
+    this.settings = this._loadSettings();
 
     this.atmosphere = new AtmosphereEngine(this.elements.canvas, {
       particleCount: 70,
     });
 
     this.puzzle = new PuzzleEngine(this.elements.board, {
-      onMove: (moves) => this.updateMoves(moves),
+      onMove: (moves) => this.handleMove(moves),
       onStatusChange: (status, message) => this.updateStatus(status, message),
       onSolve: (moves) => this.handleSolve(moves),
     });
@@ -34,33 +59,146 @@ class GameApp {
    */
   init() {
     this.atmosphere.init();
+    this._applySettings();
     this.puzzle.init();
+    this._updateContinueState();
     this._bindEvents();
   }
 
   /**
-   * Attach UI control event listeners.
+   * Attach menu, modal, and in-game event listeners.
    */
   _bindEvents() {
-    this.elements.btnStart?.addEventListener("click", () => {
+    // Main Menu buttons
+    this.elements.btnMenuStart?.addEventListener("click", () => {
+      this._showGame();
       this.puzzle.start();
+      this._saveProgress();
+    });
+
+    this.elements.btnMenuContinue?.addEventListener("click", () => {
+      const saved = this._loadProgress();
+      if (!saved) return;
+      this._showGame();
+      this.puzzle.loadState(saved);
+    });
+
+    this.elements.btnMenuSettings?.addEventListener("click", () => {
+      if (this.elements.settingsFeedback) {
+        this.elements.settingsFeedback.textContent = "";
+      }
+      this._openModal(this.elements.modalSettings);
+    });
+
+    this.elements.btnMenuHowTo?.addEventListener("click", () => {
+      this._openModal(this.elements.modalHowTo);
+    });
+
+    this.elements.btnMenuCredits?.addEventListener("click", () => {
+      this._openModal(this.elements.modalCredits);
+    });
+
+    // In-game controls
+    this.elements.btnReturnMenu?.addEventListener("click", () => {
+      this._saveProgress();
+      this._showMenu();
     });
 
     this.elements.btnReset?.addEventListener("click", () => {
       this.puzzle.reset();
+      this._saveProgress();
     });
 
     this.elements.btnAtmosphere?.addEventListener("click", () => {
       const isOn = this.atmosphere.toggle();
-      this.elements.btnAtmosphere.setAttribute("aria-pressed", String(isOn));
-      this.elements.btnAtmosphere.textContent = isOn ? "Dust: On" : "Dust: Off";
+      this.settings.dust = isOn;
+      this._saveSettings();
+      this._syncAtmosphereUI(isOn);
+    });
+
+    // Settings modal controls
+    this.elements.settingDust?.addEventListener("change", (event) => {
+      const isOn = Boolean(event.target.checked);
+      this.settings.dust = isOn;
+      this._saveSettings();
+      if (isOn) {
+        this.atmosphere.start();
+      } else {
+        this.atmosphere.stop();
+      }
+      this._syncAtmosphereUI(isOn);
+    });
+
+    this.elements.settingAudio?.addEventListener("change", (event) => {
+      this.settings.audio = Boolean(event.target.checked);
+      this._saveSettings();
+    });
+
+    this.elements.btnClearSave?.addEventListener("click", () => {
+      this._clearProgress();
+      if (this.elements.settingsFeedback) {
+        this.elements.settingsFeedback.textContent = "Saved archive progress cleared.";
+      }
+    });
+
+    // Close modals via close buttons or backdrop click
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => this._closeAllModals());
+    });
+
+    [
+      this.elements.modalSettings,
+      this.elements.modalHowTo,
+      this.elements.modalCredits,
+    ].forEach((modal) => {
+      modal?.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          this._closeAllModals();
+        }
+      });
+    });
+
+    // Keyboard Escape to close active modal
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        this._closeAllModals();
+      }
     });
   }
 
-  updateMoves(moves) {
+  _showGame() {
+    this._closeAllModals();
+    this.elements.mainMenu?.classList.add("is-hidden");
+    this.elements.gameShell?.classList.remove("is-hidden");
+    this.elements.gameShell?.setAttribute("aria-hidden", "false");
+  }
+
+  _showMenu() {
+    this._closeAllModals();
+    this._updateContinueState();
+    this.elements.gameShell?.classList.add("is-hidden");
+    this.elements.gameShell?.setAttribute("aria-hidden", "true");
+    this.elements.mainMenu?.classList.remove("is-hidden");
+  }
+
+  _openModal(modal) {
+    this._closeAllModals();
+    modal?.classList.remove("is-hidden");
+  }
+
+  _closeAllModals() {
+    [
+      this.elements.modalSettings,
+      this.elements.modalHowTo,
+      this.elements.modalCredits,
+    ].forEach((modal) => modal?.classList.add("is-hidden"));
+  }
+
+  handleMove(moves) {
     if (this.elements.hudMoves) {
       this.elements.hudMoves.textContent = String(moves);
     }
+    this._saveProgress();
   }
 
   updateStatus(status, message) {
@@ -73,8 +211,82 @@ class GameApp {
   }
 
   handleSolve(moves) {
+    this._saveProgress();
     if (this.elements.message) {
       this.elements.message.textContent = `Archive unspooled cleanly in ${moves} moves. Press Reset to play again.`;
+    }
+  }
+
+  _applySettings() {
+    if (this.settings.dust) {
+      this.atmosphere.start();
+    } else {
+      this.atmosphere.stop();
+    }
+    if (this.elements.settingAudio) {
+      this.elements.settingAudio.checked = this.settings.audio;
+    }
+    this._syncAtmosphereUI(this.settings.dust);
+  }
+
+  _syncAtmosphereUI(isOn) {
+    if (this.elements.settingDust) {
+      this.elements.settingDust.checked = isOn;
+    }
+    if (this.elements.btnAtmosphere) {
+      this.elements.btnAtmosphere.setAttribute("aria-pressed", String(isOn));
+      this.elements.btnAtmosphere.textContent = isOn ? "Dust: On" : "Dust: Off";
+    }
+  }
+
+  _updateContinueState() {
+    const hasSave = Boolean(this._loadProgress());
+    if (this.elements.btnMenuContinue) {
+      this.elements.btnMenuContinue.disabled = !hasSave;
+    }
+  }
+
+  _saveProgress() {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(this.puzzle.getState()));
+    } catch {
+      // Ignore storage errors (e.g. private browsing restrictions)
+    }
+  }
+
+  _loadProgress() {
+    try {
+      const raw = window.localStorage.getItem(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _clearProgress() {
+    try {
+      window.localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    this._updateContinueState();
+  }
+
+  _saveSettings() {
+    try {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  _loadSettings() {
+    const defaults = { dust: true, audio: true };
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_KEY);
+      return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+    } catch {
+      return defaults;
     }
   }
 }

@@ -10,12 +10,41 @@
   <!-- Full-viewport atmospheric canvas -->
   <canvas id="atmosphere-canvas" aria-hidden="true"></canvas>
 
-  <!-- Main game shell -->
-  <div id="game-app" class="game-shell">
+  <!-- Main Menu Overlay -->
+  <section id="main-menu" class="main-menu" aria-label="Main Menu">
+    <div class="menu-card">
+      <div class="menu-emblem" aria-hidden="true">❖</div>
+      <p class="menu-kicker">Vault Record 01 — Sealed</p>
+      <h1 class="menu-title">Unspool</h1>
+      <p class="menu-subtitle">Dust Archives</p>
+      <p class="menu-tagline">Some memories were never meant to be cataloged.</p>
+
+      <nav class="menu-actions" aria-label="Primary Menu">
+        <button id="btn-menu-start" class="menu-btn menu-btn-primary" type="button">
+          Start Game
+        </button>
+        <button id="btn-menu-continue" class="menu-btn" type="button" disabled>
+          Continue
+        </button>
+        <button id="btn-menu-settings" class="menu-btn" type="button">
+          Settings
+        </button>
+        <button id="btn-menu-howto" class="menu-btn" type="button">
+          How to Play
+        </button>
+        <button id="btn-menu-credits" class="menu-btn" type="button">
+          Credits
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Main Game Shell -->
+  <div id="game-app" class="game-shell is-hidden" aria-hidden="true">
     <!-- Top HUD -->
     <header class="hud-header" role="banner">
       <div class="brand">
-        <h1 class="game-title">Unspool</h1>
+        <h2 class="game-title">Unspool</h2>
         <span class="game-subtitle">Dust Archives</span>
       </div>
 
@@ -50,7 +79,7 @@
     <!-- Bottom Controls Bar -->
     <footer class="hud-footer" role="contentinfo">
       <div class="controls-group">
-        <button id="btn-start" class="btn btn-primary" type="button">Start</button>
+        <button id="btn-return-menu" class="btn" type="button">Menu</button>
         <button id="btn-reset" class="btn" type="button">Reset</button>
         <button id="btn-atmosphere" class="btn btn-ghost" type="button" aria-pressed="true">
           Dust: On
@@ -60,6 +89,82 @@
         <span>Use mouse or keyboard to interact</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title" class="modal-title">Settings</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close Settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="setting-row">
+          <span>Atmospheric Dust</span>
+          <input id="setting-dust" type="checkbox" checked />
+        </label>
+        <label class="setting-row">
+          <span>Sound Effects</span>
+          <input id="setting-audio" type="checkbox" checked />
+        </label>
+        <div class="setting-row setting-row-danger">
+          <span>Saved Progress</span>
+          <button id="btn-clear-save" class="btn btn-ghost" type="button">Clear Save</button>
+        </div>
+        <p id="settings-feedback" class="modal-note" aria-live="polite"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" data-close-modal>Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="modal-howto" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="howto-title" class="modal-title">How to Play</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close How to Play">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Each vault holds a fragmented record sealed behind shifting brass glyphs.
+        </p>
+        <ul class="modal-list">
+          <li>Click any fragment (or focus it with <strong>Tab</strong> and press <strong>Enter</strong>) to cycle its numeral.</li>
+          <li>Align every fragment on the board to <strong>I</strong> to unspool the archive.</li>
+          <li>Your progress is saved automatically so you can return with <strong>Continue</strong>.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" data-close-modal>Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credits Modal -->
+  <div id="modal-credits" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="credits-title" class="modal-title">Credits</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close Credits">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text"><strong>Unspool: Dust Archives</strong></p>
+        <p class="modal-text modal-muted">An atmospheric modular browser puzzle prototype.</p>
+        <div class="credits-grid">
+          <span class="credits-role">Design &amp; Direction</span>
+          <span>Archive Studio</span>
+          <span class="credits-role">Core Systems</span>
+          <span>HTML5 Canvas &amp; Modular ES6</span>
+          <span class="credits-role">Atmosphere Engine</span>
+          <span>Procedural Dust Simulation</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" data-close-modal>Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- Modular ES Scripts -->
