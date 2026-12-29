@@ -35,6 +35,9 @@
         <button id="btn-menu-start" class="menu-btn menu-btn-primary" type="button">
           Start Game
         </button>
+        <button id="btn-menu-daily" class="menu-btn" type="button">
+          Daily Challenge
+        </button>
         <button id="btn-menu-continue" class="menu-btn" type="button" disabled>
           Continue
         </button>
@@ -109,6 +112,7 @@
         <button id="btn-hint" class="btn btn-primary" type="button">Hint</button>
         <button id="btn-lore" class="btn" type="button">Lore</button>
         <button id="btn-achievements" class="btn" type="button">Achievements</button>
+        <button id="btn-daily-cal" class="btn" type="button">Daily</button>
         <button id="btn-atmosphere" class="btn btn-ghost" type="button" aria-pressed="true">
           Dust: On
         </button>
@@ -251,6 +255,25 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary" type="button" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily History & Calendar Modal -->
+  <div id="modal-daily" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="daily-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="daily-title" class="modal-title">Daily Archive</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close Daily Archive">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="daily-summary" class="modal-note">Today's Challenge</p>
+        <div id="daily-calendar" class="daily-calendar" aria-label="Monthly Daily Calendar"></div>
+        <div id="daily-history" class="lore-list"></div>
+      </div>
+      <div class="modal-footer" style="gap: 0.5rem;">
+        <button id="btn-play-today" class="btn btn-primary" type="button">Play Today</button>
+        <button class="btn" type="button" data-close-modal>Close</button>
       </div>
     </div>
   </div>

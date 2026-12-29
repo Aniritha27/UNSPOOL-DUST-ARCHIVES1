@@ -73,10 +73,31 @@ export class PuzzleEngine {
   }
 
   /**
+   * Start a custom puzzle configuration (used by Daily Challenge).
+   * @param {{ label: string, spools: Array<{current:number,target:number,angle:number}>, dateKey?: string }} config
+   */
+  startCustom(config) {
+    this.mode = "daily";
+    this.customLabel = config.label || "Daily Challenge";
+    this.dailyDateKey = config.dateKey || null;
+    this.spools = config.spools.map((s) => ({ ...s }));
+    this.turns = 0;
+    this.hintedIndex = null;
+    this.hintLevel = 0;
+    this.isActive = true;
+    this.render();
+    this._emitUpdate();
+    this._emitStatus(`${this.customLabel}: Align all spools to match their target directions.`);
+  }
+
+  /**
    * Get display label for the current mode.
    * @returns {string}
    */
   getModeLabel() {
+    if (this.mode === "daily" && this.customLabel) {
+      return this.customLabel;
+    }
     return this.modes[this.mode]?.label ?? "01 • Beginner";
   }
 

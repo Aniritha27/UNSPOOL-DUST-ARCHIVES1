@@ -4,6 +4,13 @@ import {
   loadAchievements,
   saveAchievements,
 } from "./achievements.js";
+import {
+  formatDateKey,
+  generateDailyPuzzle,
+  getChallengeNumber,
+  loadDailyHistory,
+  recordDailyCompletion,
+} from "./daily.js";
 import { AtmosphereEngine } from "./atmosphere.js";
 import { AudioEngine } from "./audio.js";
 import { LORE_ENTRIES, SPOOL_DESCRIPTIONS } from "./lore.js";
@@ -36,6 +43,7 @@ class GameApp {
 
       // Menu buttons
       btnMenuStart: document.getElementById("btn-menu-start"),
+      btnMenuDaily: document.getElementById("btn-menu-daily"),
       btnMenuContinue: document.getElementById("btn-menu-continue"),
       btnMenuSettings: document.getElementById("btn-menu-settings"),
       btnMenuHowTo: document.getElementById("btn-menu-howto"),
@@ -47,6 +55,8 @@ class GameApp {
       btnHint: document.getElementById("btn-hint"),
       btnLore: document.getElementById("btn-lore"),
       btnAchievements: document.getElementById("btn-achievements"),
+      btnDailyCal: document.getElementById("btn-daily-cal"),
+      btnPlayToday: document.getElementById("btn-play-today"),
       btnAtmosphere: document.getElementById("btn-atmosphere"),
       btnMute: document.getElementById("btn-mute"),
 
@@ -57,6 +67,10 @@ class GameApp {
       modalReset: document.getElementById("modal-reset"),
       modalLore: document.getElementById("modal-lore"),
       modalAchievements: document.getElementById("modal-achievements"),
+      modalDaily: document.getElementById("modal-daily"),
+      dailySummary: document.getElementById("daily-summary"),
+      dailyCalendar: document.getElementById("daily-calendar"),
+      dailyHistoryList: document.getElementById("daily-history"),
       achievementsProgress: document.getElementById("achievements-progress"),
       achievementsList: document.getElementById("achievements-list"),
       loreProgress: document.getElementById("lore-progress"),
@@ -72,6 +86,8 @@ class GameApp {
     this.settings = this._loadSettings();
     this.unlockedLore = this._loadLore();
     this.unlockedAchievements = loadAchievements();
+    this.dailyHistory = loadDailyHistory();
+    this.currentDailyKey = null;
     this.usedHintThisRun = false;
 
     this.atmosphere = new AtmosphereEngine(this.elements.canvas, {
@@ -144,12 +160,30 @@ class GameApp {
     // Main Menu buttons
     this.elements.btnMenuStart?.addEventListener("click", () => {
       this.audio.playClick();
+      this.currentDailyKey = null;
       this.elements.victoryBanner?.classList.add("is-hidden");
       this.elements.board?.classList.remove("is-solved");
       this._showGame();
       this.puzzle.start();
       this._updateModeLabel();
       this._saveProgress();
+    });
+
+    this.elements.btnMenuDaily?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._startDailyChallenge();
+    });
+
+    this.elements.btnDailyCal?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._renderDailyModal();
+      this._openModal(this.elements.modalDaily);
+    });
+
+    this.elements.btnPlayToday?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._closeAllModals();
+      this._startDailyChallenge();
     });
 
     this.elements.btnMenuContinue?.addEventListener("click", () => {
@@ -295,6 +329,7 @@ class GameApp {
       this.elements.modalReset,
       this.elements.modalLore,
       this.elements.modalAchievements,
+      this.elements.modalDaily,
     ].forEach((modal) => {
       modal?.addEventListener("click", (event) => {
         if (event.target === modal) {
@@ -339,7 +374,21 @@ class GameApp {
       this.elements.modalReset,
       this.elements.modalLore,
       this.elements.modalAchievements,
+      this.elements.modalDaily,
     ].forEach((modal) => modal?.classList.add("is-hidden"));
+  }
+
+  _startDailyChallenge() {
+    const today = formatDateKey();
+    const daily = generateDailyPuzzle(today);
+    this.currentDailyKey = today;
+    this.usedHintThisRun = false;
+    this.elements.victoryBanner?.classList.add("is-hidden");
+    this.elements.board?.classList.remove("is-solved");
+    this._showGame();
+    this.puzzle.startCustom(daily);
+    this._updateModeLabel();
+    this._saveProgress();
   }
 
   _performReset() {
@@ -380,6 +429,10 @@ class GameApp {
     const modeKey = this.puzzle.getState().mode || "beginner";
     this._unlockLore(`entry_${modeKey}`);
 
+    if (modeKey === "daily" && this.currentDailyKey) {
+      this.dailyHistory = recordDailyCompletion(this.currentDailyKey, turns);
+    }
+
     const newlyEarned = evaluateSolveAchievements(
       { mode: modeKey, turns, usedHint: this.usedHintThisRun },
       this.unlockedAchievements
@@ -400,6 +453,77 @@ class GameApp {
           ? `Achievement unlocked (${newlyEarned.length})! Check Achievements & Lore.`
           : "All spools aligned. Open Lore to read your archive fragments.";
     }
+  }
+
+  _renderDailyModal() {
+    if (!this.elements.dailyCalendar || !this.elements.dailyHistoryList || !this.elements.dailySummary) {
+      return;
+    }
+
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const todayNum = getChallengeNumber(todayKey);
+    const completedCount = Object.keys(this.dailyHistory).length;
+    const todayDone = Boolean(this.dailyHistory[todayKey]?.solved);
+
+    this.elements.dailySummary.textContent =
+      `Challenge #${todayNum} (${todayKey}) • ${todayDone ? "Completed" : "Not Completed"} • ${completedCount} Total Days`;
+
+    // Render current month calendar grid
+    this.elements.dailyCalendar.innerHTML = "";
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    weekdays.forEach((day) => {
+      const h = document.createElement("div");
+      h.className = "cal-day-header";
+      h.textContent = day;
+      this.elements.dailyCalendar.appendChild(h);
+    });
+
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement("div");
+      empty.className = "cal-cell is-empty";
+      this.elements.dailyCalendar.appendChild(empty);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = formatDateKey(new Date(year, month, day));
+      const cell = document.createElement("div");
+      cell.className = "cal-cell";
+      if (key === todayKey) cell.classList.add("is-today");
+      if (this.dailyHistory[key]?.solved) cell.classList.add("is-completed");
+      cell.textContent = String(day);
+      this.elements.dailyCalendar.appendChild(cell);
+    }
+
+    // Render recent completion history list
+    this.elements.dailyHistoryList.innerHTML = "";
+    const keys = Object.keys(this.dailyHistory).sort().reverse().slice(0, 10);
+    if (keys.length === 0) {
+      const emptyMsg = document.createElement("p");
+      emptyMsg.className = "lore-entry-text";
+      emptyMsg.textContent = "No daily challenges completed yet. Start today's archive to begin your record.";
+      this.elements.dailyHistoryList.appendChild(emptyMsg);
+      return;
+    }
+
+    keys.forEach((key) => {
+      const record = this.dailyHistory[key];
+      const item = document.createElement("article");
+      item.className = "lore-entry";
+      item.innerHTML = `
+        <div class="lore-entry-header">
+          <h3 class="lore-entry-title">Daily #${record.number}</h3>
+          <span class="lore-badge">${key}</span>
+        </div>
+        <p class="lore-entry-text">Completed in ${record.turns} turns.</p>
+      `;
+      this.elements.dailyHistoryList.appendChild(item);
+    });
   }
 
   _renderAchievementsModal() {

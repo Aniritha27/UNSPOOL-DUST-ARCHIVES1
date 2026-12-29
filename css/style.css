@@ -1039,6 +1039,54 @@ body::after {
   line-height: 1.5;
 }
 
+/* Daily Calendar Grid */
+.daily-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+}
+
+.cal-day-header {
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding-bottom: 0.2rem;
+}
+
+.cal-cell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(168, 130, 70, 0.18);
+  background: rgba(14, 10, 7, 0.55);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cal-cell.is-empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.cal-cell.is-today {
+  border-color: var(--brass-bright);
+  color: var(--brass-highlight);
+  font-weight: 700;
+}
+
+.cal-cell.is-completed {
+  border-color: rgba(143, 180, 137, 0.75);
+  background: rgba(143, 180, 137, 0.2);
+  color: var(--success);
+  font-weight: 700;
+}
+
 /* Responsive Adjustments */
 @media (max-width: 600px) {
   .game-shell {
