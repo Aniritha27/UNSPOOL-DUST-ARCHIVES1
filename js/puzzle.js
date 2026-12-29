@@ -175,6 +175,81 @@ export class PuzzleEngine {
   }
 
   /**
+   * Build detailed antique brass SVG graphic for a spool.
+   * @param {number} index
+   * @param {boolean} isAligned
+   * @returns {string}
+   */
+  _buildSpoolSvg(index, isAligned) {
+    const uid = `spool-${index}`;
+    const roman = this.roman[index];
+    const pointerFill = isAligned ? "#8fb489" : "#f0d79d";
+
+    // Generate 12 outer mechanical gear notches
+    const ticks = Array.from({ length: 12 }, (_, i) => {
+      const deg = i * 30;
+      const isCardinal = i % 3 === 0;
+      return `<rect x="${isCardinal ? 58 : 59}" y="4" width="${isCardinal ? 4 : 2}" height="${isCardinal ? 9 : 6}" rx="1" fill="#a88246" transform="rotate(${deg} 60 60)" />`;
+    }).join("");
+
+    // Generate 6 rivets around the central hub
+    const rivets = Array.from({ length: 6 }, (_, i) => {
+      const deg = i * 60;
+      return `<circle cx="60" cy="36" r="2.2" fill="#f0d79d" stroke="#4a381e" stroke-width="0.6" transform="rotate(${deg} 60 60)" />`;
+    }).join("");
+
+    return `
+      <svg class="spool-svg" viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <radialGradient id="${uid}-rim" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#f0d79d" />
+            <stop offset="40%" stop-color="#a88246" />
+            <stop offset="100%" stop-color="#4d391c" />
+          </radialGradient>
+          <radialGradient id="${uid}-well" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#2b2117" />
+            <stop offset="100%" stop-color="#0f0b07" />
+          </radialGradient>
+          <linearGradient id="${uid}-spoke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d7b26e" />
+            <stop offset="50%" stop-color="#8c6a36" />
+            <stop offset="100%" stop-color="#4d391c" />
+          </linearGradient>
+        </defs>
+
+        <!-- Outer brass ring & gear teeth -->
+        <circle cx="60" cy="60" r="56" fill="url(#${uid}-rim)" stroke="#2b1f10" stroke-width="1.5" />
+        ${ticks}
+        <circle cx="60" cy="60" r="47" fill="url(#${uid}-well)" stroke="#d7b26e" stroke-width="1" stroke-opacity="0.55" />
+        <circle cx="60" cy="60" r="41" fill="none" stroke="#a88246" stroke-width="0.8" stroke-dasharray="3 3" />
+
+        <!-- Mechanical spokes -->
+        <g fill="url(#${uid}-spoke)" stroke="#2b1f10" stroke-width="0.7">
+          <rect x="56.5" y="16" width="7" height="88" rx="2" />
+          <rect x="16" y="56.5" width="88" height="7" rx="2" />
+          <rect x="57" y="18" width="6" height="84" rx="2" transform="rotate(45 60 60)" opacity="0.55" />
+          <rect x="57" y="18" width="6" height="84" rx="2" transform="rotate(-45 60 60)" opacity="0.55" />
+        </g>
+
+        <!-- Directional connection points (cardinal lugs) -->
+        <circle cx="60" cy="12" r="4.5" fill="${pointerFill}" stroke="#2b1f10" stroke-width="1" />
+        <circle cx="108" cy="60" r="3.2" fill="#8c6a36" stroke="#2b1f10" stroke-width="0.9" />
+        <circle cx="60" cy="108" r="3.2" fill="#8c6a36" stroke="#2b1f10" stroke-width="0.9" />
+        <circle cx="12" cy="60" r="3.2" fill="#8c6a36" stroke="#2b1f10" stroke-width="0.9" />
+
+        <!-- Primary directional pointer needle -->
+        <polygon points="60,2 53,22 60,18 67,22" fill="${pointerFill}" stroke="#2b1f10" stroke-width="0.9" />
+
+        <!-- Central riveted hub -->
+        <circle cx="60" cy="60" r="24" fill="url(#${uid}-rim)" stroke="#2b1f10" stroke-width="1.2" />
+        <circle cx="60" cy="60" r="19" fill="#1b140d" stroke="#d7b26e" stroke-width="1" stroke-opacity="0.7" />
+        ${rivets}
+        <text x="60" y="66" text-anchor="middle" fill="#f0d79d" font-family="Georgia, serif" font-size="16" font-weight="700" letter-spacing="1">${roman}</text>
+      </svg>
+    `;
+  }
+
+  /**
    * Render the three spool slots and target direction indicators.
    */
   render() {
@@ -206,16 +281,15 @@ export class PuzzleEngine {
         "aria-label",
         `Spool ${this.roman[index]}, facing ${currentInfo.label}, target ${targetInfo.label}`
       );
-      btn.innerHTML = `
-        <span class="spool-pointer" aria-hidden="true"></span>
-        <span class="spool-core">${this.roman[index]}</span>
-      `;
+      btn.innerHTML = this._buildSpoolSvg(index, isAligned);
       btn.addEventListener("click", () => this.rotateSpool(index));
 
       // Footer label
       const label = document.createElement("span");
       label.className = "spool-label";
-      label.textContent = isAligned ? "Aligned" : currentInfo.label;
+      label.textContent = isAligned
+        ? `Spool ${this.roman[index]} • Aligned`
+        : `Spool ${this.roman[index]} • ${currentInfo.label}`;
 
       slot.appendChild(indicator);
       slot.appendChild(btn);
