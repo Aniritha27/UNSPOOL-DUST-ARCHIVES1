@@ -23,7 +23,38 @@ export class PuzzleEngine {
       { label: "West", arrow: "←" },
     ];
 
-    this.roman = ["I", "II", "III"];
+    this.modes = {
+      beginner: {
+        label: "01 • Beginner",
+        spools: [
+          { current: 0, target: 1, angle: 0 },   // Spool I: North -> East
+          { current: 1, target: 2, angle: 90 },  // Spool II: East -> South
+          { current: 2, target: 0, angle: 180 }, // Spool III: South -> North
+        ],
+      },
+      intermediate: {
+        label: "02 • Intermediate",
+        spools: [
+          { current: 2, target: 0, angle: 180 }, // Spool I: South -> North
+          { current: 3, target: 1, angle: 270 }, // Spool II: West -> East
+          { current: 0, target: 3, angle: 0 },   // Spool III: North -> West
+          { current: 1, target: 2, angle: 90 },  // Spool IV: East -> South
+        ],
+      },
+      expert: {
+        label: "03 • Expert",
+        spools: [
+          { current: 3, target: 1, angle: 270 }, // Spool I: West -> East
+          { current: 0, target: 2, angle: 0 },   // Spool II: North -> South
+          { current: 1, target: 3, angle: 90 },  // Spool III: East -> West
+          { current: 2, target: 0, angle: 180 }, // Spool IV: South -> North
+          { current: 3, target: 2, angle: 270 }, // Spool V: West -> South
+        ],
+      },
+    };
+
+    this.roman = ["I", "II", "III", "IV", "V"];
+    this.mode = "beginner";
     this.spools = [];
     this.turns = 0;
     this.hintedIndex = null;
@@ -32,31 +63,43 @@ export class PuzzleEngine {
   }
 
   /**
+   * Select difficulty mode ('beginner', 'intermediate', 'expert').
+   * @param {string} modeKey
+   */
+  setMode(modeKey) {
+    if (this.modes[modeKey]) {
+      this.mode = modeKey;
+    }
+  }
+
+  /**
+   * Get display label for the current mode.
+   * @returns {string}
+   */
+  getModeLabel() {
+    return this.modes[this.mode]?.label ?? "01 • Beginner";
+  }
+
+  /**
    * Initialize chamber with default preview state.
    */
   init() {
-    this.spools = [
-      { current: 0, target: 0, angle: 0 },
-      { current: 1, target: 1, angle: 90 },
-      { current: 2, target: 2, angle: 180 },
-    ];
+    this.spools = this.modes.beginner.spools.map((s) => ({ ...s, current: s.target, angle: s.target * 90 }));
     this.turns = 0;
     this.hintedIndex = null;
+    this.hintLevel = 0;
     this.isActive = false;
     this.render();
     this._emitUpdate();
   }
 
   /**
-   * Start a new playable puzzle in the central chamber.
-   * Targets: Spool I -> East, Spool II -> South, Spool III -> North.
+   * Start a new playable puzzle in the central chamber using the active mode.
+   * Beginner keeps the original: Spool I -> East, Spool II -> South, Spool III -> North.
    */
   start() {
-    this.spools = [
-      { current: 0, target: 1, angle: 0 },   // Spool I: North -> East
-      { current: 1, target: 2, angle: 90 },  // Spool II: East -> South
-      { current: 2, target: 0, angle: 180 }, // Spool III: South -> North
-    ];
+    const preset = this.modes[this.mode] ?? this.modes.beginner;
+    this.spools = preset.spools.map((s) => ({ ...s }));
     this.turns = 0;
     this.hintedIndex = null;
     this.hintLevel = 0;
@@ -173,6 +216,7 @@ export class PuzzleEngine {
    */
   getState() {
     return {
+      mode: this.mode,
       spools: this.spools.map((s) => ({ ...s })),
       turns: this.turns,
       isActive: this.isActive,
@@ -184,9 +228,13 @@ export class PuzzleEngine {
    * @param {Object} savedState
    */
   loadState(savedState) {
-    if (!savedState || !Array.isArray(savedState.spools) || savedState.spools.length !== 3) {
+    if (!savedState || !Array.isArray(savedState.spools) || savedState.spools.length < 3) {
       this.start();
       return;
+    }
+
+    if (savedState.mode && this.modes[savedState.mode]) {
+      this.mode = savedState.mode;
     }
 
     this.spools = savedState.spools.map((s) => {
@@ -355,6 +403,7 @@ export class PuzzleEngine {
   render() {
     if (!this.container) return;
     this.container.innerHTML = "";
+    this.container.dataset.count = String(this.spools.length);
 
     // Horizontal binding thread bridge behind the spools
     const bridge = document.createElement("div");

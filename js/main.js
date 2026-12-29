@@ -18,8 +18,10 @@ class GameApp {
       gameShell: document.getElementById("game-app"),
       board: document.getElementById("puzzle-board"),
       message: document.getElementById("puzzle-message"),
+      hudLevel: document.getElementById("hud-level"),
       hudTurns: document.getElementById("hud-turns"),
       hudAligned: document.getElementById("hud-aligned"),
+      modeButtons: document.querySelectorAll(".mode-btn"),
       victoryBanner: document.getElementById("victory-banner"),
       victoryTurnsValue: document.getElementById("victory-turns-value"),
       btnPlayAgain: document.getElementById("btn-play-again"),
@@ -99,11 +101,28 @@ class GameApp {
     window.addEventListener("pointerdown", unlockOnce, { once: true });
     window.addEventListener("keydown", unlockOnce, { once: true });
 
+    // Difficulty mode selector buttons
+    this.elements.modeButtons?.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.audio.playClick();
+        const mode = btn.dataset.mode;
+        this.puzzle.setMode(mode);
+        this.elements.modeButtons.forEach((b) => {
+          const active = b.dataset.mode === mode;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+      });
+    });
+
     // Main Menu buttons
     this.elements.btnMenuStart?.addEventListener("click", () => {
       this.audio.playClick();
+      this.elements.victoryBanner?.classList.add("is-hidden");
+      this.elements.board?.classList.remove("is-solved");
       this._showGame();
       this.puzzle.start();
+      this._updateModeLabel();
       this._saveProgress();
     });
 
@@ -113,6 +132,7 @@ class GameApp {
       this.audio.playClick();
       this._showGame();
       this.puzzle.loadState(saved);
+      this._updateModeLabel();
     });
 
     this.elements.btnMenuSettings?.addEventListener("click", () => {
@@ -283,7 +303,14 @@ class GameApp {
     this.elements.board?.classList.remove("is-solved");
     this.elements.victoryBanner?.classList.add("is-hidden");
     this.puzzle.reset();
+    this._updateModeLabel();
     this._saveProgress();
+  }
+
+  _updateModeLabel() {
+    if (this.elements.hudLevel) {
+      this.elements.hudLevel.textContent = this.puzzle.getModeLabel();
+    }
   }
 
   handleUpdate({ turns, aligned, total }) {
