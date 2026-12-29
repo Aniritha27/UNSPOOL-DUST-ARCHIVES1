@@ -35,9 +35,9 @@ export class PuzzleEngine {
    */
   init() {
     this.spools = [
-      { current: 0, target: 0 },
-      { current: 1, target: 1 },
-      { current: 2, target: 2 },
+      { current: 0, target: 0, angle: 0 },
+      { current: 1, target: 1, angle: 90 },
+      { current: 2, target: 2, angle: 180 },
     ];
     this.turns = 0;
     this.hintedIndex = null;
@@ -51,9 +51,9 @@ export class PuzzleEngine {
    */
   start() {
     this.spools = [
-      { current: 3, target: 0 }, // Needs 1 turn to North
-      { current: 0, target: 2 }, // Needs 2 turns to South
-      { current: 2, target: 1 }, // Needs 3 turns to East
+      { current: 3, target: 0, angle: 270 }, // Needs 1 turn to North
+      { current: 0, target: 2, angle: 0 },   // Needs 2 turns to South
+      { current: 2, target: 1, angle: 180 }, // Needs 3 turns to East
     ];
     this.turns = 0;
     this.hintedIndex = null;
@@ -94,7 +94,7 @@ export class PuzzleEngine {
   }
 
   /**
-   * Rotate a spool 90° clockwise.
+   * Rotate a spool 90° clockwise using cumulative angle for smooth animation.
    * @param {number} index
    */
   rotateSpool(index) {
@@ -102,11 +102,12 @@ export class PuzzleEngine {
 
     const spool = this.spools[index];
     spool.current = (spool.current + 1) % 4;
+    spool.angle = (spool.angle ?? 0) + 90;
     this.turns += 1;
     this.hintedIndex = null;
 
     const isAligned = spool.current === spool.target;
-    this.render();
+    this._updateDomInPlace();
     this._emitUpdate();
     this.callbacks.onSpoolRotate?.(index, isAligned);
 
@@ -156,10 +157,14 @@ export class PuzzleEngine {
       return;
     }
 
-    this.spools = savedState.spools.map((s) => ({
-      current: Number(s.current) % 4,
-      target: Number(s.target) % 4,
-    }));
+    this.spools = savedState.spools.map((s) => {
+      const current = Number(s.current) % 4;
+      return {
+        current,
+        target: Number(s.target) % 4,
+        angle: typeof s.angle === "number" ? s.angle : current * 90,
+      };
+    });
     this.turns = Number(savedState.turns) || 0;
     this.isActive = Boolean(savedState.isActive);
     this.hintedIndex = null;
@@ -250,6 +255,50 @@ export class PuzzleEngine {
   }
 
   /**
+   * Update existing spool DOM nodes in place so CSS rotation transitions
+   * and keyboard focus are preserved smoothly.
+   */
+  _updateDomInPlace() {
+    if (!this.container) return;
+    const slots = this.container.querySelectorAll(".spool-slot");
+    if (slots.length !== this.spools.length) {
+      this.render();
+      return;
+    }
+
+    this.spools.forEach((spool, index) => {
+      const slot = slots[index];
+      const btn = slot.querySelector(".spool-btn");
+      const label = slot.querySelector(".spool-label");
+      const pointerFill = spool.current === spool.target ? "#8fb489" : "#f0d79d";
+      const isAligned = spool.current === spool.target;
+      const targetInfo = this.directions[spool.target];
+      const currentInfo = this.directions[spool.current];
+
+      slot.classList.toggle("is-aligned", isAligned);
+      slot.classList.toggle("is-hinted", this.hintedIndex === index);
+
+      if (btn) {
+        btn.style.transform = `rotate(${spool.angle}deg)`;
+        btn.setAttribute(
+          "aria-label",
+          `Spool ${this.roman[index]}, facing ${currentInfo.label}, target ${targetInfo.label}`
+        );
+        const pointer = btn.querySelector("polygon");
+        const topLug = btn.querySelector('circle[cy="12"]');
+        if (pointer) pointer.setAttribute("fill", pointerFill);
+        if (topLug) topLug.setAttribute("fill", pointerFill);
+      }
+
+      if (label) {
+        label.textContent = isAligned
+          ? `Spool ${this.roman[index]} • Aligned`
+          : `Spool ${this.roman[index]} • ${currentInfo.label}`;
+      }
+    });
+  }
+
+  /**
    * Render the three spool slots and target direction indicators.
    */
   render() {
@@ -276,13 +325,19 @@ export class PuzzleEngine {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "spool-btn";
-      btn.style.transform = `rotate(${spool.current * 90}deg)`;
+      btn.style.transform = `rotate(${spool.angle ?? spool.current * 90}deg)`;
       btn.setAttribute(
         "aria-label",
         `Spool ${this.roman[index]}, facing ${currentInfo.label}, target ${targetInfo.label}`
       );
       btn.innerHTML = this._buildSpoolSvg(index, isAligned);
       btn.addEventListener("click", () => this.rotateSpool(index));
+      btn.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          this.rotateSpool(index);
+        }
+      });
 
       // Footer label
       const label = document.createElement("span");
