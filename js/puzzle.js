@@ -270,6 +270,22 @@ export class PuzzleEngine {
   }
 
   /**
+   * Update the horizontal binding thread bridge based on alignment progress.
+   */
+  _updateThreadBridge() {
+    if (!this.container) return;
+    const aligned = this.getAlignedCount();
+    const total = this.spools.length || 3;
+    const pct = Math.round((aligned / total) * 100);
+
+    this.container.dataset.aligned = String(aligned);
+    const fill = this.container.querySelector(".thread-fill");
+    if (fill) {
+      fill.style.width = `${pct}%`;
+    }
+  }
+
+  /**
    * Update existing spool DOM nodes in place so CSS rotation transitions
    * and keyboard focus are preserved smoothly.
    */
@@ -280,6 +296,8 @@ export class PuzzleEngine {
       this.render();
       return;
     }
+
+    this._updateThreadBridge();
 
     this.spools.forEach((spool, index) => {
       const slot = slots[index];
@@ -319,6 +337,15 @@ export class PuzzleEngine {
   render() {
     if (!this.container) return;
     this.container.innerHTML = "";
+
+    // Horizontal binding thread bridge behind the spools
+    const bridge = document.createElement("div");
+    bridge.className = "thread-bridge";
+    bridge.setAttribute("aria-hidden", "true");
+    const fill = document.createElement("div");
+    fill.className = "thread-fill";
+    bridge.appendChild(fill);
+    this.container.appendChild(bridge);
 
     this.spools.forEach((spool, index) => {
       const slot = document.createElement("div");
@@ -366,6 +393,8 @@ export class PuzzleEngine {
       slot.appendChild(label);
       this.container.appendChild(slot);
     });
+
+    this._updateThreadBridge();
   }
 
   _emitUpdate() {
