@@ -74,6 +74,27 @@ body {
   overflow: hidden;
 }
 
+/* Subtle Ambient Light Shafts (GPU-composited) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 165deg at 50% 0%,
+      transparent 0deg,
+      rgba(215, 178, 110, 0.045) 14deg,
+      transparent 28deg,
+      rgba(215, 178, 110, 0.03) 40deg,
+      transparent 56deg
+    );
+  opacity: 0.7;
+  will-change: transform, opacity;
+  animation: archiveLightDrift 18s ease-in-out infinite alternate;
+}
+
 /* Mysterious Vignette & Overhead Lamp Wash */
 body::after {
   content: "";
@@ -82,8 +103,37 @@ body::after {
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(215, 178, 110, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 50% 50%, transparent 42%, rgba(4, 3, 2, 0.78) 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(215, 178, 110, 0.09) 0%, transparent 46%),
+    radial-gradient(circle at 50% 50%, transparent 42%, rgba(4, 3, 2, 0.8) 100%);
+  will-change: opacity;
+  animation: lanternBreath 9s ease-in-out infinite alternate;
+}
+
+@keyframes archiveLightDrift {
+  from {
+    transform: rotate(-2deg) translateX(-1%);
+    opacity: 0.55;
+  }
+  to {
+    transform: rotate(2deg) translateX(1%);
+    opacity: 0.9;
+  }
+}
+
+@keyframes lanternBreath {
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
 }
 
 /* Background Atmosphere Canvas */
