@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unspool: Dust Archives</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Full-viewport atmospheric canvas -->
+  <canvas id="atmosphere-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main game shell -->
+  <div id="game-app" class="game-shell">
+    <!-- Top HUD -->
+    <header class="hud-header" role="banner">
+      <div class="brand">
+        <h1 class="game-title">Unspool</h1>
+        <span class="game-subtitle">Dust Archives</span>
+      </div>
+
+      <div class="hud-stats" aria-live="polite">
+        <div class="stat-item">
+          <span class="stat-label">Archive</span>
+          <span id="hud-level" class="stat-value">01</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Moves</span>
+          <span id="hud-moves" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Status</span>
+          <span id="hud-status" class="stat-value">Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Center Playfield / Puzzle Container -->
+    <main class="game-stage" role="main">
+      <section class="puzzle-panel" aria-label="Puzzle Area">
+        <div id="puzzle-board" class="puzzle-board">
+          <!-- Puzzle content is rendered dynamically by js/puzzle.js -->
+        </div>
+        <p id="puzzle-message" class="puzzle-message" aria-live="polite">
+          Align the archive fragments to unspool the record.
+        </p>
+      </section>
+    </main>
+
+    <!-- Bottom Controls Bar -->
+    <footer class="hud-footer" role="contentinfo">
+      <div class="controls-group">
+        <button id="btn-start" class="btn btn-primary" type="button">Start</button>
+        <button id="btn-reset" class="btn" type="button">Reset</button>
+        <button id="btn-atmosphere" class="btn btn-ghost" type="button" aria-pressed="true">
+          Dust: On
+        </button>
+      </div>
+      <div class="footer-meta">
+        <span>Use mouse or keyboard to interact</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modular ES Scripts -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
