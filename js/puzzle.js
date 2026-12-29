@@ -56,6 +56,7 @@ export class PuzzleEngine {
     this.roman = ["I", "II", "III", "IV", "V"];
     this.mode = "beginner";
     this.spools = [];
+    this.history = [];
     this.turns = 0;
     this.hintedIndex = null;
     this.hintLevel = 0;
@@ -81,6 +82,7 @@ export class PuzzleEngine {
     this.customLabel = config.label || "Daily Challenge";
     this.dailyDateKey = config.dateKey || null;
     this.spools = config.spools.map((s) => ({ ...s }));
+    this.history = [];
     this.turns = 0;
     this.hintedIndex = null;
     this.hintLevel = 0;
@@ -121,6 +123,7 @@ export class PuzzleEngine {
   start() {
     const preset = this.modes[this.mode] ?? this.modes.beginner;
     this.spools = preset.spools.map((s) => ({ ...s }));
+    this.history = [];
     this.turns = 0;
     this.hintedIndex = null;
     this.hintLevel = 0;
@@ -182,6 +185,7 @@ export class PuzzleEngine {
   rotateSpool(index) {
     if (!this.isActive || !this.spools[index]) return;
 
+    this.history.push(this.spools.map((s) => ({ ...s })));
     const spool = this.spools[index];
     spool.current = (spool.current + 1) % 4;
     spool.angle = (spool.angle ?? 0) + 90;
@@ -200,6 +204,30 @@ export class PuzzleEngine {
     } else if (isAligned) {
       this._emitStatus(`Spool ${this.roman[index]} locked into alignment.`);
     }
+  }
+
+  /**
+   * Undo the previous spool rotation if available.
+   * @returns {boolean} Whether an undo was performed.
+   */
+  undo() {
+    if (!this.isActive || this.history.length === 0) return false;
+
+    this.spools = this.history.pop();
+    this.turns = Math.max(0, this.turns - 1);
+    this.hintedIndex = null;
+    this._updateDomInPlace();
+    this._emitUpdate();
+    this._emitStatus("Reverted the previous spool rotation.");
+    return true;
+  }
+
+  /**
+   * Whether undo is currently available.
+   * @returns {boolean}
+   */
+  canUndo() {
+    return this.isActive && this.history.length > 0;
   }
 
   /**

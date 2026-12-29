@@ -109,6 +109,7 @@
       <div class="controls-group">
         <button id="btn-pause" class="btn" type="button">Pause</button>
         <button id="btn-return-menu" class="btn" type="button">Return to Menu</button>
+        <button id="btn-undo" class="btn" type="button" disabled>Undo</button>
         <button id="btn-reset" class="btn" type="button">Reset</button>
         <button id="btn-hint" class="btn btn-primary" type="button">Hint</button>
         <button id="btn-lore" class="btn" type="button">Lore</button>
@@ -167,6 +168,14 @@
             <option value="forest">Forest Green</option>
           </select>
         </label>
+        <div class="setting-row setting-row-danger">
+          <span>JSON Backup</span>
+          <div style="display: flex; gap: 0.4rem;">
+            <button id="btn-export-backup" class="btn btn-ghost" type="button">Export</button>
+            <button id="btn-import-backup" class="btn btn-ghost" type="button">Import</button>
+            <input id="input-import-backup" type="file" accept="application/json,.json" hidden />
+          </div>
+        </div>
         <div class="setting-row setting-row-danger">
           <span>Saved Progress</span>
           <button id="btn-clear-save" class="btn btn-ghost" type="button">Clear Save</button>

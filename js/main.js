@@ -73,6 +73,7 @@ class GameApp {
       // In-game buttons
       btnPause: document.getElementById("btn-pause"),
       btnReturnMenu: document.getElementById("btn-return-menu"),
+      btnUndo: document.getElementById("btn-undo"),
       btnReset: document.getElementById("btn-reset"),
       btnHint: document.getElementById("btn-hint"),
       btnLore: document.getElementById("btn-lore"),
@@ -119,6 +120,9 @@ class GameApp {
       settingReduceMotion: document.getElementById("setting-reduce-motion"),
       settingHighContrast: document.getElementById("setting-high-contrast"),
       settingTheme: document.getElementById("setting-theme"),
+      btnExportBackup: document.getElementById("btn-export-backup"),
+      btnImportBackup: document.getElementById("btn-import-backup"),
+      inputImportBackup: document.getElementById("input-import-backup"),
       btnClearSave: document.getElementById("btn-clear-save"),
       settingsFeedback: document.getElementById("settings-feedback"),
     };
@@ -303,6 +307,14 @@ class GameApp {
       this._showMenu();
     });
 
+    this.elements.btnUndo?.addEventListener("click", () => {
+      if (this.isPaused) return;
+      this.audio.playClick();
+      if (this.puzzle.undo()) {
+        this._saveProgress();
+      }
+    });
+
     this.elements.btnReset?.addEventListener("click", () => {
       this.audio.playClick();
       const state = this.puzzle.getState();
@@ -420,6 +432,24 @@ class GameApp {
       this.settings.theme = theme;
       document.body.dataset.theme = theme;
       this._saveSettings();
+    });
+
+    this.elements.btnExportBackup?.addEventListener("click", () => {
+      this.audio.playClick();
+      this._exportBackup();
+    });
+
+    this.elements.btnImportBackup?.addEventListener("click", () => {
+      this.audio.playClick();
+      this.elements.inputImportBackup?.click();
+    });
+
+    this.elements.inputImportBackup?.addEventListener("change", (event) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        this._importBackupFile(file);
+      }
+      event.target.value = "";
     });
 
     this.elements.btnClearSave?.addEventListener("click", () => {
@@ -635,6 +665,9 @@ class GameApp {
     }
     if (this.elements.hudAligned) {
       this.elements.hudAligned.textContent = `${aligned} / ${total}`;
+    }
+    if (this.elements.btnUndo) {
+      this.elements.btnUndo.disabled = !this.puzzle.canUndo();
     }
     this._saveProgress();
   }
@@ -954,6 +987,88 @@ class GameApp {
     } catch {
       // Ignore storage errors
     }
+  }
+
+  _exportBackup() {
+    const payload = {
+      app: "unspool-dust-archives",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: {
+        save: this._loadProgress(),
+        settings: this.settings,
+        lore: this.unlockedLore,
+        achievements: this.unlockedAchievements,
+        dailyHistory: this.dailyHistory,
+        stats: this.stats,
+      },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "unspool-dust-archives-backup.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    if (this.elements.settingsFeedback) {
+      this.elements.settingsFeedback.textContent = "Backup exported successfully.";
+    }
+  }
+
+  _importBackupFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || parsed.app !== "unspool-dust-archives" || typeof parsed.data !== "object") {
+          if (this.elements.settingsFeedback) {
+            this.elements.settingsFeedback.textContent = "Invalid backup file format.";
+          }
+          return;
+        }
+
+        const confirmed = window.confirm(
+          "Restore this backup? Your current saved progress and settings will be replaced."
+        );
+        if (!confirmed) return;
+
+        const { save, settings, lore, achievements, dailyHistory, stats } = parsed.data;
+        if (save) window.localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        if (settings && typeof settings === "object") {
+          this.settings = { ...this._loadSettings(), ...settings };
+          this._saveSettings();
+          this._applySettings();
+        }
+        if (Array.isArray(lore)) {
+          this.unlockedLore = lore;
+          window.localStorage.setItem(LORE_KEY, JSON.stringify(lore));
+        }
+        if (Array.isArray(achievements)) {
+          this.unlockedAchievements = achievements;
+          saveAchievements(achievements);
+        }
+        if (dailyHistory && typeof dailyHistory === "object") {
+          this.dailyHistory = dailyHistory;
+          window.localStorage.setItem("unspool_daily_history_v1", JSON.stringify(dailyHistory));
+        }
+        if (stats && typeof stats === "object") {
+          this.stats = { ...this._loadStats(), ...stats };
+          window.localStorage.setItem(STATS_KEY, JSON.stringify(this.stats));
+        }
+
+        this._updateContinueState();
+        if (this.elements.settingsFeedback) {
+          this.elements.settingsFeedback.textContent = "Backup restored successfully.";
+        }
+      } catch {
+        if (this.elements.settingsFeedback) {
+          this.elements.settingsFeedback.textContent = "Could not parse backup JSON file.";
+        }
+      }
+    };
+    reader.readAsText(file);
   }
 
   _saveSettings() {
