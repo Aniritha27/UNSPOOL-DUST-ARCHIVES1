@@ -20,6 +20,7 @@ const SAVE_KEY = "unspool_save_v1";
 const SETTINGS_KEY = "unspool_settings_v1";
 const LORE_KEY = "unspool_lore_v1";
 const TUTORIAL_KEY = "unspool_tutorial_done_v1";
+const STATS_KEY = "unspool_stats_v1";
 
 const TUTORIAL_STEPS = [
   {
@@ -126,6 +127,7 @@ class GameApp {
     this.unlockedLore = this._loadLore();
     this.unlockedAchievements = loadAchievements();
     this.dailyHistory = loadDailyHistory();
+    this.stats = this._loadStats();
     this.currentDailyKey = null;
     this.usedHintThisRun = false;
     this.tutorialStep = 0;
@@ -649,6 +651,7 @@ class GameApp {
 
     const modeKey = this.puzzle.getState().mode || "beginner";
     this._unlockLore(`entry_${modeKey}`);
+    this._recordSolveStats(modeKey, turns);
 
     if (modeKey === "daily" && this.currentDailyKey) {
       this.dailyHistory = recordDailyCompletion(this.currentDailyKey, turns);
@@ -750,8 +753,27 @@ class GameApp {
   _renderAchievementsModal() {
     if (!this.elements.achievementsList || !this.elements.achievementsProgress) return;
     this.elements.achievementsProgress.textContent =
-      `${this.unlockedAchievements.length} / ${ACHIEVEMENTS.length} Unlocked`;
+      `${this.unlockedAchievements.length} / ${ACHIEVEMENTS.length} Unlocked • ${this.stats.totalCompleted} Solved • ${this.stats.totalTurns} Total Turns`;
     this.elements.achievementsList.innerHTML = "";
+
+    // Show best performance & difficulty progress summary card
+    const summary = document.createElement("article");
+    summary.className = "lore-entry";
+    const bestB = this.stats.bestTurns.beginner ?? "—";
+    const bestI = this.stats.bestTurns.intermediate ?? "—";
+    const bestE = this.stats.bestTurns.expert ?? "—";
+    summary.innerHTML = `
+      <div class="lore-entry-header">
+        <h3 class="lore-entry-title">Archive Record</h3>
+        <span class="lore-badge">${this.stats.totalCompleted} Completed</span>
+      </div>
+      <p class="lore-entry-text">
+        Beginner: ${this.stats.completedByMode.beginner || 0} (Best: ${bestB}) •
+        Intermediate: ${this.stats.completedByMode.intermediate || 0} (Best: ${bestI}) •
+        Expert: ${this.stats.completedByMode.expert || 0} (Best: ${bestE})
+      </p>
+    `;
+    this.elements.achievementsList.appendChild(summary);
 
     ACHIEVEMENTS.forEach((item) => {
       const isUnlocked = this.unlockedAchievements.includes(item.id);
@@ -893,6 +915,45 @@ class GameApp {
       // Ignore storage errors
     }
     this._updateContinueState();
+  }
+
+  _loadStats() {
+    const defaults = {
+      totalCompleted: 0,
+      totalTurns: 0,
+      completedByMode: { beginner: 0, intermediate: 0, expert: 0, daily: 0 },
+      bestTurns: { beginner: null, intermediate: null, expert: null, daily: null },
+    };
+    try {
+      const raw = window.localStorage.getItem(STATS_KEY);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      return {
+        ...defaults,
+        ...parsed,
+        completedByMode: { ...defaults.completedByMode, ...(parsed.completedByMode || {}) },
+        bestTurns: { ...defaults.bestTurns, ...(parsed.bestTurns || {}) },
+      };
+    } catch {
+      return defaults;
+    }
+  }
+
+  _recordSolveStats(modeKey, turns) {
+    this.stats.totalCompleted += 1;
+    this.stats.totalTurns += turns;
+    this.stats.completedByMode[modeKey] = (this.stats.completedByMode[modeKey] || 0) + 1;
+
+    const currentBest = this.stats.bestTurns[modeKey];
+    if (currentBest === null || currentBest === undefined || turns < currentBest) {
+      this.stats.bestTurns[modeKey] = turns;
+    }
+
+    try {
+      window.localStorage.setItem(STATS_KEY, JSON.stringify(this.stats));
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   _saveSettings() {
